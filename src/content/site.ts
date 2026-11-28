@@ -5,4 +5,5 @@ export const site = {
   monogramLabel: "Hi.",
   timeLabel: "Local time",
   timeZone: "Asia/Jakarta",
+  workLabel: "Selected work",
 } as const;

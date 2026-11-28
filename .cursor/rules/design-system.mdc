@@ -29,7 +29,12 @@ Reference: brandonyasin.com (style only, never copy its code, text or images).
 - Hairline rules (1px, --muted at 40%) instead of boxes or cards.
 
 ## Motion
-- Home slices are greyscale and dimmed by default. On hover the slice widens (GSAP, 0.6s power3.out, width driven by pointer position), turns full color, and its image scales to ~1.05. Neighbouring slices shrink slightly.
+- Home slices are greyscale and dimmed (~40% brightness) by default and run as a seamless right-to-left marquee (GSAP, ~40s per full loop, no gap or jump at the wrap point).
+- Hover slows the marquee to 0.2x and shows that slice's title (serif) with client and year below the strip. Slices do not widen on hover.
+- Click stops the marquee and opens the slice (GSAP, 0.6s power3.out): it widens to ~320px, turns full color, and its image scales to 1.05. Neighbouring slices shrink slightly.
+- A second click on the open slice goes to /work/[slug]. Esc or a click on empty space closes it and resumes the marquee.
+- Slice size: ~72px wide; height scales 280-420px with screen height. Mobile: 140px wide, 360px tall; tap opens, tap again navigates, swipe drags the row.
+- The marquee pauses while the tab is hidden. With prefers-reduced-motion the strip is static and horizontally scrollable, and a click goes straight to the project.
 - Image reveals: left-to-right clip with a slight scale from 1.05 to 1.
 - Text roll on hover for nav (CSS, ~300ms).
 - No slow preloaders.

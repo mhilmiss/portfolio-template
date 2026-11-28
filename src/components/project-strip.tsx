@@ -1,0 +1,475 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRef, useState, useSyncExternalStore } from "react";
+import type { Project } from "@/content/projects";
+import { gsap, useGSAP } from "@/lib/gsap";
+
+const LOOP_SECONDS = 40;
+const HOVER_SPEED = 0.2;
+const OPEN_WIDTH = 320;
+const OPEN_DURATION = 0.6;
+const EDGE = 16;
+const DRAG_THRESHOLD = 8;
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const DESKTOP = "(min-width: 768px)";
+// Slice width + gap per breakpoint. Must match the slice classes in the markup.
+const SLICE_STEP = { mobile: 150, desktop: 82 };
+
+type Engine = {
+  pos: number;
+  offset: number;
+  speed: number;
+  wrap: boolean;
+  wrapX: (value: number) => number;
+  setWidth: number;
+  baseWidth: number;
+  hovering: boolean;
+};
+
+function subscribeToViewport(onChange: () => void) {
+  const reduced = window.matchMedia(REDUCED_MOTION);
+  window.addEventListener("resize", onChange);
+  reduced.addEventListener("change", onChange);
+  return () => {
+    window.removeEventListener("resize", onChange);
+    reduced.removeEventListener("change", onChange);
+  };
+}
+
+/**
+ * Copies of the list needed so the wrapped track always covers the viewport,
+ * with one spare set to the left and room for an opened slice on the right.
+ */
+function useCopies(count: number) {
+  return useSyncExternalStore(
+    subscribeToViewport,
+    () => {
+      if (window.matchMedia(REDUCED_MOTION).matches) return 1;
+      const step = window.matchMedia(DESKTOP).matches
+        ? SLICE_STEP.desktop
+        : SLICE_STEP.mobile;
+      return Math.ceil((window.innerWidth + OPEN_WIDTH) / (step * count)) + 2;
+    },
+    () => 3,
+  );
+}
+
+type ProjectStripProps = {
+  projects: Project[];
+  label: string;
+  years: string;
+};
+
+export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
+  const rootRef = useRef<HTMLElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLUListElement>(null);
+  const revealedRef = useRef(false);
+  const engineRef = useRef<Engine>({
+    pos: 0,
+    offset: 0,
+    speed: 0,
+    wrap: true,
+    wrapX: (value) => value,
+    setWidth: 0,
+    baseWidth: 0,
+    hovering: false,
+  });
+
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+
+  const count = projects.length;
+  const copies = useCopies(count);
+  const activeIndex = openIndex ?? hoverIndex;
+  const activeProject =
+    activeIndex === null ? null : projects[activeIndex % count];
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add(
+        { motion: "(prefers-reduced-motion: no-preference)", desktop: DESKTOP },
+        (context, contextSafe) => {
+          const track = trackRef.current;
+          const viewport = viewportRef.current;
+          if (!context.conditions?.motion || !track || !viewport || !contextSafe) {
+            return;
+          }
+          const safe = <T extends (...args: never[]) => void>(fn: T) =>
+            contextSafe(fn) as T;
+
+          const e = engineRef.current;
+          const slices = gsap.utils.toArray<HTMLElement>("[data-slice]", track);
+          const secondSet = slices[count];
+          e.baseWidth = slices[0].offsetWidth;
+          e.setWidth = secondSet
+            ? secondSet.offsetLeft - slices[0].offsetLeft
+            : track.scrollWidth;
+          e.wrapX = gsap.utils.wrap(-2 * e.setWidth, -e.setWidth);
+          e.wrap = true;
+          e.pos = 0;
+          e.offset = 0;
+          e.speed = 0;
+          let openAt: number | null = null;
+          setOpenIndex(null);
+
+          const setX = gsap.quickSetter(track, "x", "px") as (value: number) => void;
+          const render = () => {
+            const raw = e.pos + e.offset;
+            setX(e.wrap ? e.wrapX(raw) : raw);
+          };
+
+          const pxPerSecond = e.setWidth / LOOP_SECONDS;
+          let running = false;
+          const tick = (_time: number, deltaTime: number) => {
+            if (running && !document.hidden) {
+              e.pos -= pxPerSecond * e.speed * (deltaTime / 1000);
+            }
+            render();
+          };
+          render();
+          gsap.ticker.add(tick);
+
+          const setSpeed = safe((speed: number, duration: number) => {
+            gsap.to(e, { speed, duration, ease: "power2.out", overwrite: "auto" });
+          });
+          const resumeSpeed = () => (e.hovering ? HOVER_SPEED : 1);
+
+          const start = safe(() => {
+            running = true;
+            if (openAt !== null) return;
+            gsap.to(e, {
+              speed: resumeSpeed(),
+              duration: 1.2,
+              ease: "power2.inOut",
+              overwrite: "auto",
+            });
+          });
+
+          const vw = window.innerWidth;
+          const onScreen = slices.filter((slice) => {
+            const rect = slice.getBoundingClientRect();
+            return rect.right > 0 && rect.left < vw;
+          });
+          if (revealedRef.current) {
+            gsap.set(slices, { clipPath: "inset(0% 0% 0% 0%)" });
+            start();
+          } else {
+            gsap.set(
+              slices.filter((slice) => !onScreen.includes(slice)),
+              { clipPath: "inset(0% 0% 0% 0%)" },
+            );
+            gsap
+              .timeline({
+                onComplete: () => {
+                  revealedRef.current = true;
+                  start();
+                },
+              })
+              .fromTo(
+                onScreen,
+                { clipPath: "inset(0% 100% 0% 0%)" },
+                {
+                  clipPath: "inset(0% 0% 0% 0%)",
+                  duration: 0.7,
+                  ease: "power3.out",
+                  stagger: { amount: 0.5 },
+                },
+                0,
+              )
+              .fromTo(
+                onScreen.map((slice) => slice.querySelector("img")),
+                { scale: 1.05 },
+                { scale: 1, duration: 0.7, ease: "power3.out", stagger: { amount: 0.5 } },
+                0,
+              );
+          }
+
+          /** Shift the row so a slice ends up fully on screen once the target widths settle. */
+          const keepOnScreen = (index: number, targets: number[]) => {
+            const rect = slices[index].getBoundingClientRect();
+            let collapse = 0;
+            for (let i = 0; i < index; i++) {
+              collapse += slices[i].offsetWidth - targets[i];
+            }
+            const left = rect.left - collapse;
+            const right = left + targets[index];
+            const width = window.innerWidth;
+            let shift = 0;
+            if (right > width - EDGE) shift = width - EDGE - right;
+            if (left + shift < EDGE) shift = EDGE - left;
+            if (shift) {
+              gsap.to(e, {
+                offset: e.offset + shift,
+                duration: OPEN_DURATION,
+                ease: "power3.out",
+                overwrite: "auto",
+              });
+            }
+          };
+
+          const layout = (index: number | null) => {
+            const openWidth = Math.min(OPEN_WIDTH, window.innerWidth * 0.62);
+            const targets = slices.map((_, i) => {
+              if (index === null) return e.baseWidth;
+              const distance = Math.abs(i - index);
+              if (distance === 0) return openWidth;
+              return distance <= 2 ? e.baseWidth * 0.8 : e.baseWidth;
+            });
+            if (index !== null) keepOnScreen(index, targets);
+            slices.forEach((slice, i) => {
+              const isOpen = i === index;
+              gsap.to(slice, {
+                width: targets[i],
+                duration: OPEN_DURATION,
+                ease: "power3.out",
+                overwrite: "auto",
+              });
+              gsap.to(slice.querySelector("img"), {
+                filter: isOpen
+                  ? "grayscale(0) brightness(1)"
+                  : "grayscale(1) brightness(0.4)",
+                scale: isOpen ? 1.05 : 1,
+                duration: OPEN_DURATION,
+                ease: "power3.out",
+                overwrite: "auto",
+              });
+            });
+          };
+
+          // Wrapping jumps the row by one set width, which is only invisible while every
+          // slice has its base width. Freeze it while a slice is open or focused.
+          const unwrap = () => {
+            if (!e.wrap) return;
+            const raw = e.pos + e.offset;
+            e.offset += e.wrapX(raw) - raw;
+            e.wrap = false;
+          };
+          let rewrapCall: gsap.core.Tween | null = null;
+          const rewrap = safe((delay: number) => {
+            rewrapCall?.kill();
+            rewrapCall = gsap.delayedCall(delay, () => {
+              if (openAt === null) e.wrap = true;
+            });
+          });
+
+          const open = safe((index: number) => {
+            unwrap();
+            openAt = index;
+            setOpenIndex(index);
+            setSpeed(0, OPEN_DURATION);
+            layout(index);
+          });
+
+          const close = safe(() => {
+            if (openAt === null) return;
+            openAt = null;
+            setOpenIndex(null);
+            layout(null);
+            setSpeed(resumeSpeed(), 0.9);
+            rewrap(OPEN_DURATION + 0.05);
+          });
+
+          let suppressClick = false;
+          const onTrackClick = (event: MouseEvent) => {
+            const slice = (event.target as Element).closest<HTMLElement>("[data-slice]");
+            if (!slice) return;
+            if (suppressClick) {
+              event.preventDefault();
+              suppressClick = false;
+              return;
+            }
+            const index = Number(slice.dataset.index);
+            if (openAt === index) return;
+            event.preventDefault();
+            open(index);
+          };
+
+          const onDocumentClick = (event: MouseEvent) => {
+            if (openAt === null) return;
+            if ((event.target as Element).closest("[data-slice]")) return;
+            close();
+          };
+
+          const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") close();
+          };
+
+          const onPointerEnter = (event: PointerEvent) => {
+            if (event.pointerType !== "mouse") return;
+            e.hovering = true;
+            if (openAt === null) setSpeed(HOVER_SPEED, 0.6);
+          };
+
+          const onPointerLeave = (event: PointerEvent) => {
+            if (event.pointerType !== "mouse") return;
+            e.hovering = false;
+            if (openAt === null) setSpeed(1, 0.8);
+          };
+
+          let drag: { startX: number; startOffset: number; moved: boolean } | null = null;
+          const onPointerDown = (event: PointerEvent) => {
+            if (event.pointerType === "mouse" || openAt !== null) return;
+            drag = { startX: event.clientX, startOffset: e.offset, moved: false };
+          };
+          const onPointerMove = (event: PointerEvent) => {
+            if (!drag) return;
+            const dx = event.clientX - drag.startX;
+            if (!drag.moved && Math.abs(dx) > DRAG_THRESHOLD) {
+              drag.moved = true;
+              setSpeed(0, 0.2);
+            }
+            if (drag.moved) e.offset = drag.startOffset + dx;
+          };
+          const onPointerEnd = () => {
+            if (!drag) return;
+            if (drag.moved) {
+              suppressClick = true;
+              window.setTimeout(() => (suppressClick = false), 80);
+              setSpeed(resumeSpeed(), 0.9);
+            }
+            drag = null;
+          };
+
+          const onFocusIn = (event: FocusEvent) => {
+            const slice = (event.target as Element).closest<HTMLElement>("[data-slice]");
+            if (!slice || openAt !== null) return;
+            rewrapCall?.kill();
+            unwrap();
+            setSpeed(0, 0.4);
+            keepOnScreen(
+              Number(slice.dataset.index),
+              slices.map((s) => s.offsetWidth),
+            );
+          };
+          const onFocusOut = (event: FocusEvent) => {
+            if (track.contains(event.relatedTarget as Node | null)) return;
+            if (openAt !== null) return;
+            setSpeed(resumeSpeed(), 0.8);
+            rewrap(0);
+          };
+
+          track.addEventListener("click", onTrackClick);
+          track.addEventListener("focusin", onFocusIn);
+          track.addEventListener("focusout", onFocusOut);
+          viewport.addEventListener("pointerenter", onPointerEnter);
+          viewport.addEventListener("pointerleave", onPointerLeave);
+          viewport.addEventListener("pointerdown", onPointerDown);
+          viewport.addEventListener("pointermove", onPointerMove);
+          viewport.addEventListener("pointerup", onPointerEnd);
+          viewport.addEventListener("pointercancel", onPointerEnd);
+          document.addEventListener("click", onDocumentClick);
+          window.addEventListener("keydown", onKeyDown);
+
+          return () => {
+            gsap.ticker.remove(tick);
+            gsap.set(track, { clearProps: "transform" });
+            track.removeEventListener("click", onTrackClick);
+            track.removeEventListener("focusin", onFocusIn);
+            track.removeEventListener("focusout", onFocusOut);
+            viewport.removeEventListener("pointerenter", onPointerEnter);
+            viewport.removeEventListener("pointerleave", onPointerLeave);
+            viewport.removeEventListener("pointerdown", onPointerDown);
+            viewport.removeEventListener("pointermove", onPointerMove);
+            viewport.removeEventListener("pointerup", onPointerEnd);
+            viewport.removeEventListener("pointercancel", onPointerEnd);
+            document.removeEventListener("click", onDocumentClick);
+            window.removeEventListener("keydown", onKeyDown);
+          };
+        },
+      );
+    },
+    { scope: rootRef, dependencies: [copies, count], revertOnUpdate: true },
+  );
+
+  return (
+    <section
+      ref={rootRef}
+      aria-label={label}
+      className="flex min-h-svh flex-col justify-end pt-24 pb-4 md:pb-6"
+    >
+      <div
+        ref={viewportRef}
+        onPointerLeave={() => setHoverIndex(null)}
+        className="touch-pan-y overflow-x-clip motion-reduce:overflow-x-auto"
+      >
+        <ul
+          ref={trackRef}
+          className="flex w-max gap-[10px] motion-reduce:px-4 md:motion-reduce:px-6"
+        >
+          {Array.from({ length: copies }, (_, copy) =>
+            projects.map((project, i) => {
+              const index = copy * count + i;
+              // The second copy is the one in view, so it carries focus and screen reader text.
+              const isCopy = copy !== (copies > 1 ? 1 : 0);
+              return (
+                <li
+                  key={`${copy}-${project.slug}`}
+                  data-slice
+                  data-index={index}
+                  data-open={openIndex === index || undefined}
+                  aria-hidden={isCopy || undefined}
+                  className="relative h-[360px] w-[140px] shrink-0 overflow-hidden [clip-path:inset(0_100%_0_0)] motion-reduce:[clip-path:none] md:h-[clamp(280px,44svh,420px)] md:w-[72px]"
+                >
+                  <Link
+                    href={`/work/${project.slug}`}
+                    tabIndex={isCopy ? -1 : undefined}
+                    draggable={false}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") setHoverIndex(i);
+                    }}
+                    className="relative block size-full outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-accent"
+                  >
+                    <Image
+                      src={project.cover.src}
+                      alt=""
+                      fill
+                      sizes="(min-width: 768px) 320px, 242px"
+                      loading="eager"
+                      draggable={false}
+                      className="object-cover [filter:grayscale(1)_brightness(0.4)] motion-reduce:hover:[filter:none]"
+                    />
+                    <span className="sr-only">
+                      {project.title}, {project.client}
+                    </span>
+                  </Link>
+                </li>
+              );
+            }),
+          )}
+        </ul>
+      </div>
+
+      <div className="mt-5 grid gap-x-6 gap-y-4 px-4 md:mt-6 md:grid-cols-4 md:px-6">
+        <p className="self-end text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase">
+          {label} {years}
+        </p>
+        <ActiveProject project={activeProject} />
+      </div>
+    </section>
+  );
+}
+
+function ActiveProject({ project }: { project: Project | null }) {
+  return (
+    <div className="order-first min-h-[62px] md:order-none md:col-span-3 md:min-h-[86px]">
+      {project && (
+        <div key={project.slug}>
+          <p className="overflow-hidden">
+            <span className="block animate-roll-in pb-[0.08em] font-serif text-[36px] leading-[1.05] tracking-[-0.02em] lowercase motion-reduce:animate-none md:text-[56px]">
+              {project.title}
+            </span>
+          </p>
+          <p className="mt-1.5 flex animate-meta-in gap-4 text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase motion-reduce:animate-none">
+            <span>{project.client}</span>
+            <span>{project.year}</span>
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
