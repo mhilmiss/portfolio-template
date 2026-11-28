@@ -10,7 +10,7 @@ export type Project = {
 };
 
 function unsplash(id: string) {
-  return `https://images.unsplash.com/photo-${id}?w=1000&h=1500&fit=crop&crop=entropy&q=80`;
+  return `https://images.unsplash.com/photo-${id}?w=1200&h=1200&fit=crop&crop=entropy&q=80`;
 }
 
 export const projects: Project[] = [

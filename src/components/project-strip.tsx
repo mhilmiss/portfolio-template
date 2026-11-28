@@ -8,14 +8,17 @@ import { gsap, useGSAP } from "@/lib/gsap";
 
 const LOOP_SECONDS = 40;
 const HOVER_SPEED = 0.2;
-const OPEN_WIDTH = 320;
+// Opened slice keeps the base height and grows wider. Neighbours shrink to NEIGHBOUR_WIDTH.
+const OPEN_WIDTH = 460;
+const NEIGHBOUR_WIDTH = 240;
+const MOBILE_MARGIN = 20;
 const OPEN_DURATION = 0.6;
 const EDGE = 16;
 const DRAG_THRESHOLD = 8;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const DESKTOP = "(min-width: 768px)";
 // Slice width + gap per breakpoint. Must match the slice classes in the markup.
-const SLICE_STEP = { mobile: 150, desktop: 82 };
+const SLICE_STEP = { mobile: 232, desktop: 312 };
 
 type Engine = {
   pos: number;
@@ -139,6 +142,26 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
           });
           const resumeSpeed = () => (e.hovering ? HOVER_SPEED : 1);
 
+          // Eases the row to a stop over a known distance (power2.out starts at twice the
+          // average speed), so callers can aim for where the row will end up.
+          let stopTween: gsap.core.Tween | null = null;
+          let stopTarget = 0;
+          const runStopTween = safe((target: number, duration: number) => {
+            stopTween = gsap.to(e, { pos: target, duration, ease: "power2.out" });
+          });
+          const stop = (duration: number) => {
+            // Not isActive(): a tween created in this frame has not started yet.
+            if (stopTween && stopTween.progress() < 1) return e.pos - stopTarget;
+            gsap.killTweensOf(e, "speed");
+            const distance = (pxPerSecond * e.speed * duration) / 2;
+            e.speed = 0;
+            if (distance > 0.5) {
+              stopTarget = e.pos - distance;
+              runStopTween(stopTarget, duration);
+            }
+            return distance;
+          };
+
           const start = safe(() => {
             running = true;
             if (openAt !== null) return;
@@ -190,18 +213,29 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
           }
 
           /** Shift the row so a slice ends up fully on screen once the target widths settle. */
-          const keepOnScreen = (index: number, targets: number[]) => {
+          const keepOnScreen = (
+            index: number,
+            targets: number[],
+            center = false,
+            drift = 0,
+          ) => {
             const rect = slices[index].getBoundingClientRect();
             let collapse = 0;
             for (let i = 0; i < index; i++) {
               collapse += slices[i].offsetWidth - targets[i];
             }
-            const left = rect.left - collapse;
+            // The row keeps drifting left while it eases to a stop, so aim for where the
+            // slice will be once it has stopped.
+            const left = rect.left - collapse - drift;
             const right = left + targets[index];
             const width = window.innerWidth;
             let shift = 0;
-            if (right > width - EDGE) shift = width - EDGE - right;
-            if (left + shift < EDGE) shift = EDGE - left;
+            if (center) {
+              shift = (width - targets[index]) / 2 - left;
+            } else {
+              if (right > width - EDGE) shift = width - EDGE - right;
+              if (left + shift < EDGE) shift = EDGE - left;
+            }
             if (shift) {
               gsap.to(e, {
                 offset: e.offset + shift,
@@ -212,15 +246,20 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
             }
           };
 
-          const layout = (index: number | null) => {
-            const openWidth = Math.min(OPEN_WIDTH, window.innerWidth * 0.62);
+          const layout = (index: number | null, drift = 0) => {
+            const isDesktop = Boolean(context.conditions?.desktop);
+            const openWidth = isDesktop
+              ? OPEN_WIDTH
+              : window.innerWidth - MOBILE_MARGIN * 2;
+            const near = isDesktop ? NEIGHBOUR_WIDTH : e.baseWidth * 0.8;
             const targets = slices.map((_, i) => {
               if (index === null) return e.baseWidth;
               const distance = Math.abs(i - index);
               if (distance === 0) return openWidth;
-              return distance <= 2 ? e.baseWidth * 0.8 : e.baseWidth;
+              if (distance === 1) return near;
+              return distance === 2 ? (near + e.baseWidth) / 2 : e.baseWidth;
             });
-            if (index !== null) keepOnScreen(index, targets);
+            if (index !== null) keepOnScreen(index, targets, !isDesktop, drift);
             slices.forEach((slice, i) => {
               const isOpen = i === index;
               gsap.to(slice, {
@@ -232,7 +271,7 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
               gsap.to(slice.querySelector("img"), {
                 filter: isOpen
                   ? "grayscale(0) brightness(1)"
-                  : "grayscale(1) brightness(0.4)",
+                  : "grayscale(1) brightness(0.55)",
                 scale: isOpen ? 1.05 : 1,
                 duration: OPEN_DURATION,
                 ease: "power3.out",
@@ -261,8 +300,7 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
             unwrap();
             openAt = index;
             setOpenIndex(index);
-            setSpeed(0, OPEN_DURATION);
-            layout(index);
+            layout(index, stop(OPEN_DURATION));
           });
 
           const close = safe(() => {
@@ -340,10 +378,11 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
             if (!slice || openAt !== null) return;
             rewrapCall?.kill();
             unwrap();
-            setSpeed(0, 0.4);
             keepOnScreen(
               Number(slice.dataset.index),
               slices.map((s) => s.offsetWidth),
+              false,
+              stop(0.4),
             );
           };
           const onFocusOut = (event: FocusEvent) => {
@@ -390,7 +429,7 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
     <section
       ref={rootRef}
       aria-label={label}
-      className="flex min-h-svh flex-col justify-end pt-24 pb-4 md:pb-6"
+      className="flex flex-col pt-10 pb-6 md:pt-16 md:pb-10"
     >
       <div
         ref={viewportRef}
@@ -399,7 +438,7 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
       >
         <ul
           ref={trackRef}
-          className="flex w-max gap-[10px] motion-reduce:px-4 md:motion-reduce:px-6"
+          className="flex w-max gap-3 motion-reduce:px-4 md:motion-reduce:px-6"
         >
           {Array.from({ length: copies }, (_, copy) =>
             projects.map((project, i) => {
@@ -413,7 +452,7 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
                   data-index={index}
                   data-open={openIndex === index || undefined}
                   aria-hidden={isCopy || undefined}
-                  className="relative h-[360px] w-[140px] shrink-0 overflow-hidden [clip-path:inset(0_100%_0_0)] motion-reduce:[clip-path:none] md:h-[clamp(280px,44svh,420px)] md:w-[72px]"
+                  className="relative size-[220px] shrink-0 overflow-hidden [clip-path:inset(0_100%_0_0)] motion-reduce:[clip-path:none] md:size-[300px]"
                 >
                   <Link
                     href={`/work/${project.slug}`}
@@ -428,10 +467,10 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
                       src={project.cover.src}
                       alt=""
                       fill
-                      sizes="(min-width: 768px) 320px, 242px"
+                      sizes="(min-width: 768px) 460px, 350px"
                       loading="eager"
                       draggable={false}
-                      className="object-cover [filter:grayscale(1)_brightness(0.4)] motion-reduce:hover:[filter:none]"
+                      className="object-cover [filter:grayscale(1)_brightness(0.55)] motion-reduce:hover:[filter:none]"
                     />
                     <span className="sr-only">
                       {project.title}, {project.client}

@@ -23,18 +23,20 @@ Reference: brandonyasin.com (style only, never copy its code, text or images).
 
 ## Layout
 - Lots of empty space, one project in focus at a time.
-- Home: horizontal strip of tall narrow image slices.
+- Home: horizontal strip of square image slices (flat photos, no radius, border or shadow). The page may scroll vertically; it does not have to fit one screen.
 - Case page: full-width serif title, then full-width image band, then a meta block (Year, Client, Role, Services stacked with hairline rules) beside an intro paragraph, then chapters (hairline rule, big serif title left, short sans text right, full-width image under), then a full-width quote band.
 - About: one typographic essay paragraph in large serif, name and key words in sans, then a simple list (experience/recognition) in serif with sans labels.
 - Hairline rules (1px, --muted at 40%) instead of boxes or cards.
 
 ## Motion
-- Home slices are greyscale and dimmed (~40% brightness) by default and run as a seamless right-to-left marquee (GSAP, ~40s per full loop, no gap or jump at the wrap point).
+- Home slices are greyscale and dimmed (~55% brightness) by default and run as a seamless right-to-left marquee (GSAP, ~40s per full loop, no gap or jump at the wrap point).
 - Hover slows the marquee to 0.2x and shows that slice's title (serif) with client and year below the strip. Slices do not widen on hover.
-- Click stops the marquee and opens the slice (GSAP, 0.6s power3.out): it widens to ~320px, turns full color, and its image scales to 1.05. Neighbouring slices shrink slightly.
+- Click stops the marquee and opens the slice (GSAP, 0.6s power3.out): it grows to ~460x300px (wider, same height), turns full color, and its image scales to 1.05. Neighbouring slices shrink to ~240px wide. Mobile: the opened slice is the screen width minus 40px, same height.
 - A second click on the open slice goes to /work/[slug]. Esc or a click on empty space closes it and resumes the marquee.
-- Slice size: ~72px wide; height scales 280-420px with screen height. Mobile: 140px wide, 360px tall; tap opens, tap again navigates, swipe drags the row.
+- Slice size: 300x300px squares with a 12px gap. Mobile: 220x220px squares; tap opens, tap again navigates, swipe drags the row.
 - The marquee pauses while the tab is hidden. With prefers-reduced-motion the strip is static and horizontally scrollable, and a click goes straight to the project.
+- Home image band (above the strip): full-width, no radius/border/shadow, fixed height 200px desktop, 140px mobile. Space between the header text and the band is ~96px desktop / ~48px mobile; between the band and the strip ~64px desktop / ~40px mobile. It runs as a seamless right-to-left marquee (GSAP, ~60s per loop); copies overlap by 80px with a mask fade so the seams cross-fade.
+- The band reads as background: greyscale at ~45% brightness by default, so the strip stays the main focus; hover turns it full color (CSS, 0.4s). Click or tap eases it to a stop and shows a small uppercase "Paused" label in --muted, bottom-left; click again eases it back to speed. It pauses while the tab is hidden; with prefers-reduced-motion it is a static image.
 - Image reveals: left-to-right clip with a slight scale from 1.05 to 1.
 - Text roll on hover for nav (CSS, ~300ms).
 - No slow preloaders.
