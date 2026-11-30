@@ -11,7 +11,7 @@ const focusRing =
 // Meta lines (name, labels) are 13px; nav buttons are 15px. Both uppercase.
 export function SiteHeader() {
   return (
-    <header className="fixed inset-x-0 top-0 z-50 grid grid-cols-[1fr_auto_1fr] items-start gap-x-6 p-4 text-ink uppercase md:grid-cols-4 md:p-6">
+    <header className="fixed inset-x-0 top-0 z-50 grid grid-cols-[1fr_auto_1fr] items-start gap-x-6 bg-bg p-4 text-ink uppercase md:grid-cols-4 md:p-6">
       <Link
         href="/"
         className={`group justify-self-start text-[13px] leading-[1.1] tracking-[0.02em] ${focusRing}`}

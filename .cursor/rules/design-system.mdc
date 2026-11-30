@@ -24,7 +24,8 @@ Reference: brandonyasin.com (style only, never copy its code, text or images).
 ## Layout
 - Lots of empty space, one project in focus at a time.
 - Home: horizontal strip of square image slices (flat photos, no radius, border or shadow). The page may scroll vertically; it does not have to fit one screen.
-- Case page: full-width serif title, then full-width image band, then a meta block (Year, Client, Role, Services stacked with hairline rules) beside an intro paragraph, then chapters (hairline rule, big serif title left, short sans text right, full-width image under), then a full-width quote band.
+- Case page (`/work/[slug]`): full-width serif title at 112px desktop / 44px mobile, then a full-width cover (70vh desktop, 4:3 on mobile), then a meta block (Year, Client, Role, Services stacked with hairline rules) beside an intro paragraph. `liveUrl` is optional; the Site row is omitted when it is absent. Chapters follow (hairline rule, big serif title left, short sans text right, full-width image under). Leave a 64px gap between a full-width image and the next chapter hairline. Then a full-width quote band and a next-project footer.
+- Project photos must be checked by eye so they fit an Indonesian small-business setting: no snow, kids' rooms, luxury, or Western lofts.
 - About: one typographic essay paragraph in large serif, name and key words in sans, then a simple list (experience/recognition) in serif with sans labels.
 - Hairline rules (1px, --muted at 40%) instead of boxes or cards.
 
