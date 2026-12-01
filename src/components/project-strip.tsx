@@ -14,7 +14,10 @@ const NEIGHBOUR_WIDTH = 240;
 const MOBILE_MARGIN = 20;
 const OPEN_DURATION = 0.6;
 const EDGE = 16;
-const DRAG_THRESHOLD = 8;
+/** Movement past this distance is a drag or scroll, not a slice click. */
+const CLICK_THRESHOLD = 5;
+const RESUME_AFTER_MS = 1500;
+const MOMENTUM_FACTOR = 280;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const DESKTOP = "(min-width: 768px)";
 // Slice width + gap per breakpoint. Must match the slice classes in the markup.
@@ -141,6 +144,40 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
             gsap.to(e, { speed, duration, ease: "power2.out", overwrite: "auto" });
           });
           const resumeSpeed = () => (e.hovering ? HOVER_SPEED : 1);
+
+          let resumeTimer: number | null = null;
+          let momentumTween: gsap.core.Tween | null = null;
+
+          const clearResumeTimer = () => {
+            if (resumeTimer !== null) {
+              window.clearTimeout(resumeTimer);
+              resumeTimer = null;
+            }
+          };
+
+          const pauseForUser = () => {
+            clearResumeTimer();
+            momentumTween?.kill();
+            momentumTween = null;
+            gsap.killTweensOf(e, "speed");
+            e.speed = 0;
+          };
+
+          const scheduleResume = () => {
+            clearResumeTimer();
+            if (openAt !== null) return;
+            resumeTimer = window.setTimeout(() => {
+              resumeTimer = null;
+              setSpeed(resumeSpeed(), 1.2);
+            }, RESUME_AFTER_MS);
+          };
+
+          const nudgeOffset = (delta: number) => {
+            pauseForUser();
+            e.offset -= delta;
+            render();
+            scheduleResume();
+          };
 
           // Eases the row to a stop over a known distance (power2.out starts at twice the
           // average speed), so callers can aim for where the row will end up.
@@ -340,37 +377,148 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
           const onPointerEnter = (event: PointerEvent) => {
             if (event.pointerType !== "mouse") return;
             e.hovering = true;
-            if (openAt === null) setSpeed(HOVER_SPEED, 0.6);
+            if (openAt === null && resumeTimer === null && !momentumTween?.isActive()) {
+              setSpeed(HOVER_SPEED, 0.6);
+            }
           };
 
           const onPointerLeave = (event: PointerEvent) => {
             if (event.pointerType !== "mouse") return;
             e.hovering = false;
-            if (openAt === null) setSpeed(1, 0.8);
+            if (openAt === null && resumeTimer === null && !momentumTween?.isActive()) {
+              setSpeed(1, 0.8);
+            }
           };
 
-          let drag: { startX: number; startOffset: number; moved: boolean } | null = null;
-          const onPointerDown = (event: PointerEvent) => {
-            if (event.pointerType === "mouse" || openAt !== null) return;
-            drag = { startX: event.clientX, startOffset: e.offset, moved: false };
+          type DragState = {
+            startX: number;
+            startY: number;
+            startOffset: number;
+            moved: boolean;
+            axis: "x" | "y" | null;
+            lastX: number;
+            lastT: number;
+            velocity: number;
+            pointerId: number;
+            capturing: boolean;
           };
-          const onPointerMove = (event: PointerEvent) => {
-            if (!drag) return;
-            const dx = event.clientX - drag.startX;
-            if (!drag.moved && Math.abs(dx) > DRAG_THRESHOLD) {
-              drag.moved = true;
-              setSpeed(0, 0.2);
+
+          let drag: DragState | null = null;
+
+          const releaseCapture = () => {
+            if (!drag?.capturing || !viewport) return;
+            try {
+              viewport.releasePointerCapture(drag.pointerId);
+            } catch {
+              // pointer already ended
             }
-            if (drag.moved) e.offset = drag.startOffset + dx;
+            drag.capturing = false;
           };
-          const onPointerEnd = () => {
-            if (!drag) return;
-            if (drag.moved) {
+
+          const onPointerDown = (event: PointerEvent) => {
+            if (openAt !== null) return;
+            if (event.button !== 0) return;
+            momentumTween?.kill();
+            momentumTween = null;
+            const now = performance.now();
+            drag = {
+              startX: event.clientX,
+              startY: event.clientY,
+              startOffset: e.offset,
+              moved: false,
+              axis: null,
+              lastX: event.clientX,
+              lastT: now,
+              velocity: 0,
+              pointerId: event.pointerId,
+              capturing: false,
+            };
+          };
+
+          const onPointerMove = (event: PointerEvent) => {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+            const dx = event.clientX - drag.startX;
+            const dy = event.clientY - drag.startY;
+
+            if (drag.axis === null) {
+              const adx = Math.abs(dx);
+              const ady = Math.abs(dy);
+              if (adx < CLICK_THRESHOLD && ady < CLICK_THRESHOLD) return;
+              if (ady > adx) {
+                drag = null;
+                return;
+              }
+              drag.axis = "x";
+              drag.moved = true;
+              pauseForUser();
+              try {
+                viewport.setPointerCapture(event.pointerId);
+                drag.capturing = true;
+              } catch {
+                // capture not supported
+              }
+            }
+
+            if (drag.axis !== "x") return;
+
+            const now = performance.now();
+            const dt = now - drag.lastT;
+            if (dt > 0) {
+              drag.velocity = (event.clientX - drag.lastX) / dt;
+            }
+            drag.lastX = event.clientX;
+            drag.lastT = now;
+
+            e.offset = drag.startOffset + dx;
+            render();
+            if (drag.moved) event.preventDefault();
+          };
+
+          const onPointerEnd = (event: PointerEvent) => {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+            const ended = drag;
+            releaseCapture();
+
+            if (ended.axis === "x" && ended.moved) {
               suppressClick = true;
               window.setTimeout(() => (suppressClick = false), 80);
-              setSpeed(resumeSpeed(), 0.9);
+
+              const isTouchLike =
+                event.pointerType === "touch" || event.pointerType === "pen";
+              if (isTouchLike && Math.abs(ended.velocity) > 0.25) {
+                const travel = ended.velocity * MOMENTUM_FACTOR;
+                pauseForUser();
+                momentumTween = gsap.to(e, {
+                  offset: e.offset + travel,
+                  duration: Math.min(0.95, 0.35 + Math.abs(travel) / 1400),
+                  ease: "power3.out",
+                  onUpdate: render,
+                  onComplete: () => {
+                    momentumTween = null;
+                    scheduleResume();
+                  },
+                });
+              } else {
+                scheduleResume();
+              }
             }
+
             drag = null;
+          };
+
+          const onWheel = (event: WheelEvent) => {
+            if (openAt !== null) return;
+
+            let delta = event.deltaX;
+            if (event.shiftKey && Math.abs(event.deltaY) > Math.abs(delta)) {
+              delta = event.deltaY;
+            } else if (Math.abs(event.deltaY) >= Math.abs(delta)) {
+              delta = event.deltaY;
+            }
+            if (Math.abs(delta) < 0.01) return;
+
+            event.preventDefault();
+            nudgeOffset(delta);
           };
 
           const onFocusIn = (event: FocusEvent) => {
@@ -401,10 +549,13 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
           viewport.addEventListener("pointermove", onPointerMove);
           viewport.addEventListener("pointerup", onPointerEnd);
           viewport.addEventListener("pointercancel", onPointerEnd);
+          viewport.addEventListener("wheel", onWheel, { passive: false });
           document.addEventListener("click", onDocumentClick);
           window.addEventListener("keydown", onKeyDown);
 
           return () => {
+            clearResumeTimer();
+            momentumTween?.kill();
             gsap.ticker.remove(tick);
             gsap.set(track, { clearProps: "transform" });
             track.removeEventListener("click", onTrackClick);
@@ -416,6 +567,7 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
             viewport.removeEventListener("pointermove", onPointerMove);
             viewport.removeEventListener("pointerup", onPointerEnd);
             viewport.removeEventListener("pointercancel", onPointerEnd);
+            viewport.removeEventListener("wheel", onWheel);
             document.removeEventListener("click", onDocumentClick);
             window.removeEventListener("keydown", onKeyDown);
           };
