@@ -9,15 +9,16 @@ Reference: brandonyasin.com (style only, never copy its code, text or images).
 ## Colors (CSS variables, never hardcode other colors)
 - --bg: #111118 (ink, page background)
 - --ink: #f7f5f1 (cream, main text)
+- --cream: #f7f5f1 (contact panel background; same hex as --ink, named so the panel is not "ink")
 - --muted: #bac4b8 (sage-grey, secondary text, labels)
 - --accent: #cc9933 (gold, small details and active states only)
-- Contact modal: bg #f7f5f1, ink #111118 (reuse --ink as bg and --bg as text, no new tokens).
+- Contact modal: background --cream, text --bg. Accent only on row hover and the close button ring.
 - No other colors. Project images may bring their own color.
 
 ## Type
 - Instrument Serif (light feel, lowercase, tight tracking) for display.
 - Instrument Sans for nav, meta, body.
-- Desktop scale: home H1 ~128px, case H1 ~112px, chapter titles ~88px, subheads ~56px, quotes ~40px, body 18px, nav 15px, meta 13px uppercase.
+- Desktop scale: home H1 ~128px, case H1 ~112px, contact headline ~96px, chapter titles ~88px, subheads ~56px, quotes ~40px, body 18px, nav 15px, meta 13px uppercase. Contact rows ~32px.
 - Mobile: H1 ~52px, case H1 ~44px, chapters ~36px, body 16px.
 - Hierarchy comes from the serif vs sans switch, not from many weights.
 
@@ -28,6 +29,7 @@ Reference: brandonyasin.com (style only, never copy its code, text or images).
 - Project photos must be checked by eye so they fit an Indonesian small-business setting: no snow, kids' rooms, luxury, or Western lofts.
 - About: one typographic essay paragraph in large serif, name and key words in sans, then a simple list (experience/recognition) in serif with sans labels.
 - Hairline rules (1px, --muted at 40%) instead of boxes or cards.
+- Contact modal (from the header CONTACT control, every page): full-screen cream panel. Small uppercase CONTACT label, then a lowercase serif headline (~96px desktop / 44px mobile). Contact rows are large text links (~32px) with hairline rules between them: 13px uppercase label on the left, value on the right. On mobile the label stacks above the value. Hover shifts the value slightly and slides in an accent arrow. Email has a copy action that reads "copied" for 2 seconds. Close sits top right: CLOSE plus the same round accent ring as the header mark. Local time from the header is repeated in the panel. No cards, radius, shadows, icons in boxes, gradients, or glass.
 
 ## Motion
 - Home slices are greyscale and dimmed (~55% brightness) by default and run as a seamless right-to-left marquee (GSAP, ~40s per full loop, no gap or jump at the wrap point, `gsap.utils.wrap` in both directions).
@@ -39,6 +41,7 @@ Reference: brandonyasin.com (style only, never copy its code, text or images).
 - The marquee pauses while the tab is hidden. With prefers-reduced-motion there is no auto-move; the strip is still scrollable by hand (native overflow), and a click goes straight to the project.
 - Home image band (above the strip): full-width, no radius/border/shadow, fixed height 200px desktop, 140px mobile. Space between the header text and the band is ~96px desktop / ~48px mobile; between the band and the strip ~64px desktop / ~40px mobile. It runs as a seamless right-to-left marquee (GSAP, ~60s per loop); copies overlap by 80px with a mask fade so the seams cross-fade.
 - The band reads as background: greyscale at ~45% brightness by default, so the strip stays the main focus; hover turns it full color (CSS, 0.4s). Click or tap eases it to a stop and shows a small uppercase "Paused" label in --muted, bottom-left; click again eases it back to speed. It pauses while the tab is hidden; with prefers-reduced-motion it is a static image.
+- Contact modal (GSAP): the panel wipes up from the bottom with clip-path, then the headline lines and rows stagger in. Close reverses that, faster. Esc closes it. Focus stays inside while it is open and returns to the CONTACT control. Page scroll locks, and the home strip and image band pause until it closes. With prefers-reduced-motion the panel only fades.
 - Image reveals: left-to-right clip with a slight scale from 1.05 to 1.
 - Text roll on hover for nav (CSS, ~300ms).
 - No slow preloaders.

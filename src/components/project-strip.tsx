@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { Project } from "@/content/projects";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { marqueesHeld } from "@/lib/marquee-hold";
 
 const LOOP_SECONDS = 40;
 const HOVER_SPEED = 0.2;
@@ -132,7 +133,7 @@ export function ProjectStrip({ projects, label, years }: ProjectStripProps) {
           const pxPerSecond = e.setWidth / LOOP_SECONDS;
           let running = false;
           const tick = (_time: number, deltaTime: number) => {
-            if (running && !document.hidden) {
+            if (running && !document.hidden && !marqueesHeld()) {
               e.pos -= pxPerSecond * e.speed * (deltaTime / 1000);
             }
             render();

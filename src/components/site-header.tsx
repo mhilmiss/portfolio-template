@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { site } from "@/content/site";
+import { ContactButton } from "@/components/contact-modal";
 import { LocalTime } from "@/components/local-time";
 import { MagneticDot } from "@/components/magnetic-dot";
 import { Monogram } from "@/components/monogram";
@@ -38,12 +39,7 @@ export function SiteHeader() {
         >
           <RollText>Menu</RollText>
         </button>
-        <button
-          type="button"
-          className={`group col-start-3 row-start-1 mr-11 justify-self-end text-[15px] uppercase leading-[1.1] tracking-[0.02em] md:mr-0 ${focusRing}`}
-        >
-          <RollText>Contact</RollText>
-        </button>
+        <ContactButton />
       </nav>
 
       <div className="col-start-3 row-start-1 flex items-start justify-self-end md:col-start-auto md:row-start-auto md:justify-self-stretch md:justify-between">

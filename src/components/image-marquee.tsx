@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { marqueesHeld } from "@/lib/marquee-hold";
 
 const LOOP_SECONDS = 60;
 // Copies overlap by this much and fade in across it. Must match the -ml and mask classes below.
@@ -72,7 +73,7 @@ export function ImageMarquee({ src, alt, pausedLabel, pauseLabel }: ImageMarquee
       measure();
 
       const tick = (_time: number, deltaTime: number) => {
-        if (!document.hidden) {
+        if (!document.hidden && !marqueesHeld()) {
           pos -= (step / LOOP_SECONDS) * e.speed * (deltaTime / 1000);
         }
         setX(wrapX(pos));

@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 type LocalTimeProps = {
   label: string;
   timeZone: string;
+  labelClassName?: string;
 };
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -28,7 +29,7 @@ function subscribe(onTick: () => void) {
   return () => window.clearInterval(id);
 }
 
-export function LocalTime({ label, timeZone }: LocalTimeProps) {
+export function LocalTime({ label, timeZone, labelClassName = "text-muted" }: LocalTimeProps) {
   // The server snapshot is null so the current time is never read during prerender.
   const time = useSyncExternalStore(
     subscribe,
@@ -39,7 +40,7 @@ export function LocalTime({ label, timeZone }: LocalTimeProps) {
 
   return (
     <div>
-      <p className="text-muted">{label}</p>
+      <p className={labelClassName}>{label}</p>
       <p className={time ? "tabular-nums" : "tabular-nums opacity-0"}>
         {hours}
         <span className="inline-block px-[0.35em] animate-blink motion-reduce:animate-none">

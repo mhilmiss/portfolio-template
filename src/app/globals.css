@@ -41,6 +41,7 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-ink: var(--ink);
+  --color-cream: #f7f5f1;
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-background: var(--background);
@@ -84,10 +85,11 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Brand palette. Only these four colors exist in the design. */
+/* Brand palette. Cream matches the page text so the contact panel can name its background. */
 :root {
   --bg: #111118;
   --ink: #f7f5f1;
+  --cream: #f7f5f1;
   --muted: #bac4b8;
   --accent: #cc9933;
 
