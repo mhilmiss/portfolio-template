@@ -91,7 +91,8 @@ export function ContactButton() {
       type="button"
       ref={buttonRef}
       onClick={contact.open}
-      className={`group col-start-3 row-start-1 mr-11 justify-self-end text-[15px] uppercase leading-[1.1] tracking-[0.02em] md:mr-0 ${focusRing}`}
+      aria-haspopup="dialog"
+      className={`group inline-flex min-h-11 items-center px-2 text-[13px] leading-[1.1] tracking-[0.02em] text-accent uppercase ${focusRing}`}
     >
       <RollText>Contact</RollText>
     </button>

@@ -29,7 +29,7 @@ export default function WorkPage({ params }: PageProps<"/work/[slug]">) {
       <noscript>
         <style>{"[data-frame]{clip-path:none!important}"}</style>
       </noscript>
-      <div className="px-4 pt-[112px] md:px-6 md:pt-[128px]">
+      <div className="px-4 pt-8 md:px-6 md:pt-12">
         <Link
           href="/"
           className={`group self-start text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase ${focusRing}`}

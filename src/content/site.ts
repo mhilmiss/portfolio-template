@@ -2,10 +2,10 @@ const whatsappNumber = "6281200000000";
 const whatsappMessage = "Halo, saya ingin membahas sebuah proyek.";
 
 export const site = {
-  name: ["Hilmi", "Portfolio"],
+  wordmark: "hilmi",
+  tagline: "web studio · bandung",
   title: "Hilmi Portfolio",
   description: "Selected work and contact.",
-  monogramLabel: "Hi.",
   timeLabel: "Local time",
   timeZone: "Asia/Jakarta",
   workLabel: "Selected work",

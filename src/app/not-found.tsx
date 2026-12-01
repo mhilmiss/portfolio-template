@@ -6,7 +6,7 @@ const focusRing =
 
 export default function NotFound() {
   return (
-    <main className="flex flex-1 flex-col px-4 pt-[112px] pb-16 md:px-6 md:pt-[128px] md:pb-24">
+    <main className="flex flex-1 flex-col px-4 pt-8 pb-16 md:px-6 md:pt-12 md:pb-24">
       <p className="text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase">404</p>
       <h1 className="mt-4 max-w-[10ch] font-serif text-[44px] leading-[0.92] tracking-[-0.03em] lowercase md:text-[112px]">
         Page not found
