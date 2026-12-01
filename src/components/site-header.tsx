@@ -11,7 +11,7 @@ const focusRing =
   "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent";
 
 const navLink =
-  `group inline-flex min-h-11 items-center px-2 text-[13px] leading-[1.1] tracking-[0.02em] uppercase ${focusRing}`;
+  `group inline-flex min-h-11 items-center px-2 text-[13px] leading-[1.1] tracking-[0.02em] text-ink uppercase no-underline transition-colors duration-200 hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${focusRing}`;
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -44,22 +44,14 @@ export function SiteHeader() {
           <Link
             href="/"
             aria-current={workCurrent ? "page" : undefined}
-            className={`${navLink} text-ink ${
-              workCurrent
-                ? "underline decoration-accent decoration-1 underline-offset-[6px]"
-                : ""
-            }`}
+            className={navLink}
           >
             <RollText>Work</RollText>
           </Link>
           <Link
             href="/about"
             aria-current={aboutCurrent ? "page" : undefined}
-            className={`${navLink} text-ink ${
-              aboutCurrent
-                ? "underline decoration-accent decoration-1 underline-offset-[6px]"
-                : ""
-            }`}
+            className={navLink}
           >
             <RollText>About</RollText>
           </Link>
