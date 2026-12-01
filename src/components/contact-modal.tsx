@@ -11,7 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { LocalTime } from "@/components/local-time";
 import { RollText } from "@/components/roll-text";
 import { site } from "@/content/site";
 import { gsap, useGSAP } from "@/lib/gsap";
@@ -19,6 +18,15 @@ import { setMarqueesHeld } from "@/lib/marquee-hold";
 
 const focusRing =
   "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent";
+
+const panelFocus =
+  "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-on-cream)]";
+
+const panelLabel =
+  "text-[13px] leading-[1.1] tracking-[0.02em] text-bg/60 uppercase";
+
+const rowArrow =
+  "shrink-0 translate-x-0 text-[var(--accent-on-cream)] opacity-100 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none max-md:translate-x-0 max-md:opacity-100 [@media(hover:hover)]:md:-translate-x-2 [@media(hover:hover)]:md:opacity-0 [@media(hover:hover)]:md:group-hover:translate-x-0 [@media(hover:hover)]:md:group-hover:opacity-100";
 
 type Phase = "closed" | "open" | "closing";
 
@@ -235,7 +243,7 @@ function ContactPanel({
     }
     setCopied(true);
     if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
-    copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);
+    copiedTimer.current = window.setTimeout(() => setCopied(false), 1500);
   };
 
   const panel = (
@@ -245,32 +253,44 @@ function ContactPanel({
       aria-modal="true"
       aria-labelledby={titleId}
       data-contact-panel
-      className="fixed inset-0 z-[80] overflow-x-hidden overflow-y-auto bg-cream text-bg"
+      className="fixed inset-0 z-[80] overflow-x-hidden overflow-y-auto bg-cream text-bg [--accent-on-cream:#A87A1F]"
     >
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            @keyframes contact-sep-blink{0%,100%{opacity:1}50%{opacity:.4}}
+            [data-contact-panel] .contact-sep{animation:contact-sep-blink 2.4s ease-in-out infinite}
+            @media (hover:none){
+              [data-contact-panel] [data-row-arrow]{
+                opacity:1 !important;
+                transform:translateX(0) !important;
+              }
+            }
+          `,
+        }}
+      />
       <div className="flex min-h-full flex-col px-4 py-4 md:px-6 md:py-6">
+        <PanelCopyAnnounce copied={copied} text={site.contact.copied} />
         <div className="flex items-start justify-between gap-4">
-          <LocalTime
-            label={site.timeLabel}
-            timeZone={site.timeZone}
-            labelClassName="text-[13px] leading-[1.1] tracking-[0.02em] text-bg/60 uppercase"
-          />
+          <PanelClock label={site.panelTimeLabel} timeZone={site.timeZone} />
           <button
             ref={closeRef}
             type="button"
             onClick={onRequestClose}
-            className={`group flex items-center gap-3 text-[15px] uppercase leading-[1.1] tracking-[0.02em] ${focusRing}`}
+            className={`group flex items-center gap-3 text-[15px] uppercase leading-[1.1] tracking-[0.02em] ${panelFocus}`}
           >
             <RollText>{site.contact.close}</RollText>
-            <span aria-hidden className="grid size-7 place-items-center rounded-full border border-accent">
-              <span className="size-1 rounded-full bg-accent" />
+            <span
+              aria-hidden
+              className="grid size-7 place-items-center rounded-full border border-[var(--accent-on-cream)]"
+            >
+              <span className="size-1 rounded-full bg-[var(--accent-on-cream)]" />
             </span>
           </button>
         </div>
 
         <div className="mt-16 md:mt-auto md:pt-24">
-          <p className="text-[13px] leading-[1.1] tracking-[0.02em] text-bg/60 uppercase">
-            {site.contact.label}
-          </p>
+          <p className={panelLabel}>{site.contact.label}</p>
           <h2
             id={titleId}
             className="mt-4 font-serif text-[44px] leading-[0.92] tracking-[-0.03em] lowercase md:text-[96px]"
@@ -289,58 +309,101 @@ function ContactPanel({
         </div>
 
         <ul className="mt-10 border-b border-muted/40 md:mt-16">
-          {site.contact.links.map((link) => {
-            const external = link.href.startsWith("http");
-            return (
-              <li key={link.label} data-row className="border-t border-muted/40">
-                <div className="flex flex-col gap-2 py-4 md:grid md:grid-cols-[9rem_minmax(0,1fr)_auto] md:items-center md:gap-6 md:py-5">
-                  <span className="text-[13px] leading-[1.1] tracking-[0.02em] text-bg/60 uppercase md:self-center">
-                    {link.label}
-                  </span>
-                  <div
-                    className={
-                      link.copy
-                        ? "flex items-center gap-4 md:contents"
-                        : "min-w-0 md:contents"
-                    }
-                  >
-                    <a
-                      href={link.href}
-                      {...(external
-                        ? { target: "_blank", rel: "noopener noreferrer" }
-                        : {})}
-                      className={`group flex min-w-0 flex-1 items-center gap-3 font-serif text-[32px] leading-[1.1] tracking-[-0.02em] lowercase md:flex-none md:self-center ${focusRing}`}
-                    >
-                      <span className="min-w-0 break-words transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-2 group-focus-visible:translate-x-2 motion-reduce:transition-none">
+          {site.contact.links.map((link) => (
+            <li key={link.label} data-row className="border-t border-muted/40">
+              <div className="flex flex-col gap-2 py-4 md:grid md:grid-cols-[9rem_minmax(0,1fr)_auto] md:items-center md:gap-6 md:py-5">
+                <a
+                  href={link.href}
+                  {...(link.offSite
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                  className={`group flex min-w-0 flex-col gap-2 md:contents ${panelFocus}`}
+                >
+                  <span className={`${panelLabel} md:self-center`}>{link.label}</span>
+                  <span className="flex min-w-0 items-center gap-3 font-serif text-[32px] leading-[1.1] tracking-[-0.02em] lowercase md:self-center">
+                    <span className="min-w-0">
+                      <span className="block min-w-0 break-words transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-2 group-focus-visible:translate-x-2 motion-reduce:transition-none">
                         {link.value}
                       </span>
-                      <span
-                        aria-hidden
-                        className="shrink-0 -translate-x-2 text-accent opacity-0 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none"
-                      >
-                        →
-                      </span>
-                    </a>
-                    {link.copy ? (
-                      <button
-                        type="button"
-                        onClick={() => copyEmail(link.value)}
-                        aria-live="polite"
-                        className={`shrink-0 text-[13px] leading-[1.1] tracking-[0.02em] uppercase transition-colors duration-300 hover:text-accent focus-visible:text-accent md:self-center md:justify-self-end ${focusRing}`}
-                      >
-                        {copied ? site.contact.copied : site.contact.copy}
-                      </button>
-                    ) : null}
-                  </div>
-                  {!link.copy ? <span className="hidden md:block" /> : null}
-                </div>
-              </li>
-            );
-          })}
+                      {"cue" in link && link.cue ? (
+                        <span
+                          className="contact-cue mt-1 block font-sans text-[13px] leading-[1.1] tracking-[0.02em] normal-case"
+                          style={{ color: "var(--accent-on-cream)" }}
+                        >
+                          {link.cue}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span aria-hidden data-row-arrow className={rowArrow}>
+                      {link.arrow}
+                    </span>
+                  </span>
+                </a>
+                {link.copy ? (
+                  <button
+                    type="button"
+                    onClick={() => copyEmail(link.value)}
+                    className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center self-start px-2 text-[13px] leading-[1.1] tracking-[0.02em] uppercase transition-colors duration-300 hover:text-[var(--accent-on-cream)] focus-visible:text-[var(--accent-on-cream)] md:self-center md:justify-self-end ${panelFocus}`}
+                  >
+                    {copied ? site.contact.copied : site.contact.copy}
+                  </button>
+                ) : (
+                  <span className="hidden md:block" aria-hidden />
+                )}
+              </div>
+            </li>
+          ))}
         </ul>
       </div>
     </div>
   );
 
   return createPortal(panel, document.body);
+}
+
+function PanelCopyAnnounce({
+  copied,
+  text,
+}: {
+  copied: boolean;
+  text: string;
+}) {
+  return (
+    <span className="sr-only" aria-live="polite">
+      {copied ? text : ""}
+    </span>
+  );
+}
+
+function PanelClock({ label, timeZone }: { label: string; timeZone: string }) {
+  const time = usePanelClock(timeZone);
+  const [hours, minutes] = (time ?? "00:00").split(":");
+
+  return (
+    <div>
+      <p className={panelLabel}>{label}</p>
+      <p className={`tabular-nums ${time ? "" : "opacity-0"}`}>
+        {hours}
+        <span className="contact-sep inline-block px-[0.35em] motion-reduce:animate-none motion-reduce:opacity-100">
+          ·
+        </span>
+        {minutes}
+      </p>
+    </div>
+  );
+}
+
+function usePanelClock(timeZone: string) {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((t) => t + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  void tick;
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
 }

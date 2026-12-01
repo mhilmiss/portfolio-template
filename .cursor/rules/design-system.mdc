@@ -12,7 +12,8 @@ Reference: brandonyasin.com (style only, never copy its code, text or images).
 - --cream: #f7f5f1 (contact panel background; same hex as --ink, named so the panel is not "ink")
 - --muted: #bac4b8 (sage-grey, secondary text, labels)
 - --accent: #cc9933 (gold, small details and active states only)
-- Contact modal: background --cream, text --bg. Accent only on row hover and the close button ring.
+- --accent-on-cream: #A87A1F (darker gold on the cream contact panel; ≥3:1 against --cream for arrows, cue, and close ring)
+- Contact modal: background --cream, text --bg. On-cream accents use --accent-on-cream only. 13px labels use ink mixed on cream (not bare --muted) so contrast stays ≥4.5:1.
 - No other colors. Project images may bring their own color.
 
 ## Type
