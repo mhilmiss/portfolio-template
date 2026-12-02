@@ -36,8 +36,10 @@ type ContactContextValue = {
 
 const ContactContext = createContext<ContactContextValue | null>(null);
 
-/** The header control that should receive focus again after the panel closes. */
+/** Header CONTACT, used when the opener is not a focused element. */
 let contactTrigger: HTMLButtonElement | null = null;
+/** The control that opened the panel. Focus returns here on close. */
+let contactReturn: HTMLElement | null = null;
 
 export function ContactProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("closed");
@@ -56,6 +58,11 @@ export function ContactProvider({ children }: { children: ReactNode }) {
   }, [held]);
 
   const open = useCallback(() => {
+    const active = document.activeElement;
+    contactReturn =
+      active instanceof HTMLElement && active !== document.body
+        ? active
+        : contactTrigger;
     setPhase("open");
   }, []);
 
@@ -65,7 +72,8 @@ export function ContactProvider({ children }: { children: ReactNode }) {
 
   const finishClose = useCallback(() => {
     setPhase("closed");
-    requestAnimationFrame(() => contactTrigger?.focus());
+    const target = contactReturn ?? contactTrigger;
+    requestAnimationFrame(() => target?.focus());
   }, []);
 
   return (
@@ -78,6 +86,14 @@ export function ContactProvider({ children }: { children: ReactNode }) {
       ) : null}
     </ContactContext.Provider>
   );
+}
+
+export function useContact() {
+  const contact = useContext(ContactContext);
+  if (!contact) {
+    throw new Error("useContact must be used within ContactProvider");
+  }
+  return contact;
 }
 
 export function ContactButton() {
@@ -326,10 +342,7 @@ function ContactPanel({
                         {link.value}
                       </span>
                       {"cue" in link && link.cue ? (
-                        <span
-                          className="contact-cue mt-1 block font-sans text-[13px] leading-[1.1] tracking-[0.02em] normal-case"
-                          style={{ color: "var(--accent-on-cream)" }}
-                        >
+                        <span className="contact-cue mt-1 block font-sans text-[13px] leading-[1.1] tracking-[0.02em] text-bg normal-case">
                           {link.cue}
                         </span>
                       ) : null}

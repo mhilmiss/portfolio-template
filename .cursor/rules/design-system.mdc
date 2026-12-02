@@ -12,8 +12,8 @@ Reference: brandonyasin.com (style only, never copy its code, text or images).
 - --cream: #f7f5f1 (contact panel background; same hex as --ink, named so the panel is not "ink")
 - --muted: #bac4b8 (sage-grey, secondary text, labels)
 - --accent: #cc9933 (gold, small details and active states only)
-- --accent-on-cream: #A87A1F (darker gold on the cream contact panel; ≥3:1 against --cream for arrows, cue, and close ring)
-- Contact modal: background --cream, text --bg. On-cream accents use --accent-on-cream only. 13px labels use ink mixed on cream (not bare --muted) so contrast stays ≥4.5:1.
+- --accent-on-cream: #A87A1F (darker gold on the cream contact panel; ≥3:1 against --cream for arrows and the close ring)
+- Contact modal: background --cream, text --bg. On-cream gold is only the row arrows, the close ring, and the COPY hover. The WhatsApp cue is ink, same as the panel text, because #A87A1F on cream is about 3.5:1 and too low for small text. 13px labels use ink mixed on cream (not bare --muted) so contrast stays ≥4.5:1.
 - No other colors. Project images may bring their own color.
 
 ## Type
@@ -28,10 +28,23 @@ Reference: brandonyasin.com (style only, never copy its code, text or images).
 - Home: horizontal strip of square image slices (flat photos, no radius, border or shadow). The page may scroll vertically; it does not have to fit one screen.
 - Case page (`/work/[slug]`): full-width serif title at 112px desktop / 44px mobile, then a full-width cover (70vh desktop, 4:3 on mobile), then a meta block (Year, Client, Role, Services stacked with hairline rules) beside an intro paragraph. `liveUrl` is optional; the Site row is omitted when it is absent. Chapters follow (hairline rule, big serif title left, short sans text right, full-width image under). Leave a 64px gap between a full-width image and the next chapter hairline. Then a full-width quote band and a next-project footer.
 - Project photos must be checked by eye so they fit an Indonesian small-business setting: no snow, kids' rooms, luxury, or Western lofts.
-- About: one typographic essay paragraph in large serif, name and key words in sans, then a simple list (experience/recognition) in serif with sans labels.
+- About (`/about`): see the About page section. Copy lives in `src/content/about.ts`. The name comes from `site.ts`.
 - Hairline rules (1px, --muted at 40%) instead of boxes or cards.
 - Header (every page): sticky, ~72px, page background. Left is a lowercase serif wordmark (~22px, gold period) with a muted tagline under it; the tagline hides below 390px. The wordmark slot has a max width, wraps to two lines, and steps down to ~18px for long names instead of truncating. Right is one row of 13px uppercase links, WORK and ABOUT in cream, CONTACT in gold. CONTACT is a button that opens the contact panel. WORK and ABOUT stay cream, including the active page. They turn gold only on hover and keyboard focus, with no underline. A 1px hairline fades in after 40px of scroll. No script logo, ring, local time, menu button, or hamburger.
 - Contact modal (from the header CONTACT control, every page): full-screen cream panel. Small uppercase CONTACT label, then a lowercase serif headline (~96px desktop / 44px mobile). Contact rows are large text links (~32px) with hairline rules between them: 13px uppercase label on the left, value on the right. On mobile the label stacks above the value. Hover shifts the value slightly and slides in an accent arrow. Email has a copy action that reads "copied" for 2 seconds. Close sits top right: CLOSE plus a round accent ring. Local time is shown in the panel. No cards, radius, shadows, icons in boxes, gradients, or glass.
+
+## About page
+- `/about` stays on ink. Side padding is 20px at 390px. Radius 0. Hairline dividers (`--muted` at 40%) between timeline rows and between principles. No icon cards, stat counters, skill bars, or tool grids.
+- Opening: full width. 13px uppercase sage label "ABOUT". First sentence is Instrument Serif, 72px desktop / 40px mobile, line-height 1.1, cream, max-width 960px, `text-wrap: balance`. Two short paragraphs follow in Instrument Serif, 22px desktop / 18px mobile, line-height 1.4, max-width 680px.
+- Portrait: full content width, aspect 3/2 desktop and 4/5 mobile. The file in `/public` is the owner photo slot (comment in `about.ts`: replace with the owner's own photo). It is already grayscale (sharp), not a CSS filter. Alt text describes what is in the photo.
+- Lower sections share one 12-column grid. A narrow label column (2 of 12) holds the timeline years, the gold principle indexes, and the fact labels. The rest of the row is the content. On mobile each row stacks: label, then title, then body.
+- Timeline: three rows with hairlines between them. Years are real text, 13px uppercase sage. Role is 18px cream. One sentence is 18px sage.
+- Principles: one row each, same hairlines. Gold index 01/02/03 at 13px in the label column. Title is Instrument Serif 32px desktop / 28px mobile, `text-wrap: balance`, spanning about 5 columns. Body is Instrument Sans 18px sage, to the right of the title, top-aligned with it.
+- Facts: same grid. 13px uppercase sage labels in the label column, cream values in the content. Based in, languages, works with.
+- Close: stays on ink, hairline above. 7/5 split on desktop. The sentence is Instrument Serif 40px desktop / 32px mobile and wraps to 2 lines in the left 7 columns. The right 5 hold "WRITE TO ME →" at 15–16px uppercase gold, aligned to the sentence's last line, with "SEE THE WORK" in cream below it. On mobile they stack, and both controls are at least 44px tall. 2px gold focus-visible outline. No form and no pill buttons.
+- Motion: headline lines wipe up (`clipPath` inset(100% 0 0 0) to inset(0)), 0.8s power3.out, stagger 0.08, then the body fades in with y:16, 0.5s power2.out. Portrait uses ScrollTrigger at top 80%: a clip wipe, 0.8s power3.out, and the image scales from 1.06 to 1 over 1s. Timeline rows fade and rise, 0.5s, stagger 0.07. Principles use the same rise, stagger 0.08.
+- Mobile motion: only the opening wipe (0.5s) and the photo wipe (0.6s, no scale). No row staggers.
+- Reduced motion: no clip, scale, or y. Show the content as it is.
 
 ## Motion
 - Home slices are greyscale and dimmed (~55% brightness) by default and run as a seamless right-to-left marquee (GSAP, ~40s per full loop, no gap or jump at the wrap point, `gsap.utils.wrap` in both directions).
@@ -43,7 +56,7 @@ Reference: brandonyasin.com (style only, never copy its code, text or images).
 - The marquee pauses while the tab is hidden. With prefers-reduced-motion there is no auto-move; the strip is still scrollable by hand (native overflow), and a click goes straight to the project.
 - Home image band (above the strip): full-width, no radius/border/shadow, fixed height 200px desktop, 140px mobile. Space between the header text and the band is ~96px desktop / ~48px mobile; between the band and the strip ~64px desktop / ~40px mobile. It runs as a seamless right-to-left marquee (GSAP, ~60s per loop); copies overlap by 80px with a mask fade so the seams cross-fade.
 - The band reads as background: greyscale at ~45% brightness by default, so the strip stays the main focus; hover turns it full color (CSS, 0.4s). Click or tap eases it to a stop and shows a small uppercase "Paused" label in --muted, bottom-left; click again eases it back to speed. It pauses while the tab is hidden; with prefers-reduced-motion it is a static image.
-- Contact modal (GSAP): the panel wipes up from the bottom with clip-path, then the headline lines and rows stagger in. Close reverses that, faster. Esc closes it. Focus stays inside while it is open and returns to the CONTACT control. Page scroll locks, and the home strip and image band pause until it closes. With prefers-reduced-motion the panel only fades.
+- Contact modal (GSAP): the panel wipes up from the bottom with clip-path, then the headline lines and rows stagger in. Close reverses that, faster. Esc closes it. Focus stays inside while it is open and returns to the control that opened it (header CONTACT, or WRITE TO ME on the About page). Page scroll locks, and the home strip and image band pause until it closes. With prefers-reduced-motion the panel only fades.
 - Image reveals: left-to-right clip with a slight scale from 1.05 to 1.
 - Text roll on hover for nav (CSS, ~300ms).
 - No slow preloaders.
