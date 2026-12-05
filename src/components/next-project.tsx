@@ -89,6 +89,7 @@ export function NextProject({ slug, title, coverSrc }: NextProjectProps) {
     <Link
       ref={link}
       href={`/work/${slug}`}
+      prefetch
       className={`group relative block px-4 py-16 md:px-6 md:py-28 ${focusRing}`}
     >
       <p className="text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase">

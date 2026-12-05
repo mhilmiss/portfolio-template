@@ -50,6 +50,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/about"
+            prefetch
             aria-current={aboutCurrent ? "page" : undefined}
             className={navLink}
           >

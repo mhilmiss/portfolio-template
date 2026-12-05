@@ -18,11 +18,52 @@ const focusRing =
 
 const clipOpen = "inset(0% 0% 0% 0%)";
 
-const figure =
-  "font-serif leading-none tracking-[-0.04em] text-ink tabular-nums [font-variant-numeric:lining-nums_tabular-nums]";
+type Flip = { from: number; direction: 1 | -1; settled?: boolean };
 
 function pad(value: number) {
   return String(value).padStart(2, "0");
+}
+
+/** Instrument Serif has no tabular figures, so each digit gets a fixed cell. */
+function Digits({ label }: { label: string }) {
+  return (
+    <>
+      {label.split("").map((digit, digitIndex) => (
+        <span key={digitIndex} className="inline-block w-[0.43em] text-center">
+          {digit}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function FlipFace({
+  part,
+  label,
+  flap = false,
+}: {
+  part: "top" | "bottom";
+  label: string;
+  flap?: boolean;
+}) {
+  const top = part === "top";
+  return (
+    <div
+      data-flap={flap ? part : undefined}
+      data-static={flap ? undefined : part}
+      data-label={label}
+      className={`absolute inset-x-0 h-1/2 overflow-hidden bg-bg ${
+        top ? "top-0 origin-bottom" : "bottom-0 origin-top"
+      } ${flap ? "z-[1] [backface-visibility:hidden]" : "z-0"}`}
+    >
+      <div className={`absolute inset-x-0 h-[200%] ${top ? "top-0" : "bottom-0"}`}>
+        <div className="flex h-[1em] items-center justify-center">
+          <Digits label={label} />
+        </div>
+      </div>
+      {flap ? <div data-flap-shade className="absolute inset-0 bg-black opacity-0" /> : null}
+    </div>
+  );
 }
 
 function letterStagger(count: number, start: number, duration: number) {
@@ -45,6 +86,7 @@ export function HomeHero({
   const [index, setIndex] = useState(initialIndex);
   const [announcement, setAnnouncement] = useState("");
   const [bgReady, setBgReady] = useState(false);
+  const [flip, setFlip] = useState<Flip | null>(null);
   const indexRef = useRef(initialIndex);
   const previous = useRef(initialIndex);
   const directionRef = useRef<1 | -1>(1);
@@ -58,6 +100,8 @@ export function HomeHero({
       if (animating.current || count === 0) return;
       const wrapped = (nextIndex + count) % count;
       if (wrapped === indexRef.current) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setFlip(reduce ? null : { from: indexRef.current, direction });
       directionRef.current = direction;
       indexRef.current = wrapped;
       animating.current = true;
@@ -72,6 +116,11 @@ export function HomeHero({
       );
     },
     [count, slides],
+  );
+
+  const step = useCallback(
+    (direction: 1 | -1) => go(indexRef.current + direction, direction),
+    [go],
   );
 
   useEffect(() => {
@@ -99,7 +148,6 @@ export function HomeHero({
       const cards = gsap.utils.toArray<HTMLElement>("[data-hero-card]", rootEl);
       const bgs = gsap.utils.toArray<HTMLElement>("[data-hero-bg]", rootEl);
       const letters = gsap.utils.toArray<HTMLElement>("[data-hero-letter]", rootEl);
-      const flaps = gsap.utils.toArray<HTMLElement>("[data-flap]", rootEl);
       const from = previous.current;
       const to = index;
       const incoming = cards[to];
@@ -108,52 +156,47 @@ export function HomeHero({
       const bgOut = bgs[from];
       if (!incoming || !bgIn) return;
 
-      const hideFlaps = () => {
-        gsap.set(flaps, { autoAlpha: 0, rotateX: 0 });
-        gsap.set(gsap.utils.toArray("[data-flap-shade]", rootEl), { opacity: 0 });
-      };
-
       const settle = () => {
         gsap.set(cards, { autoAlpha: 0, clipPath: clipOpen, zIndex: 0 });
         gsap.set(incoming, { autoAlpha: 1, clipPath: clipOpen, zIndex: 1 });
         gsap.set(bgs, { autoAlpha: 0 });
         gsap.set(bgIn, { autoAlpha: 0.11 });
         gsap.set(letters, { y: 0, autoAlpha: 1 });
-        hideFlaps();
         animating.current = false;
         previous.current = to;
+        setFlip(null);
       };
 
+      // NEXT: the old top flap folds 0 → -90, then the new bottom flap falls
+      // 90 → 0. PREV mirrors it. Each face keeps its label for the whole fold.
       const queueFlip = (timeline: gsap.core.Timeline, direction: 1 | -1) => {
         if (reduce || from === to) return;
-        const down = rootEl.querySelector<HTMLElement>('[data-flap="down"]');
-        const up = rootEl.querySelector<HTMLElement>('[data-flap="up"]');
-        if (!down || !up) return;
-        const oldLabel = pad(from + 1);
-        rootEl.querySelectorAll<HTMLElement>("[data-flap-text]").forEach((node) => {
-          node.textContent = oldLabel;
-        });
-        const shadeDown = down.querySelector("[data-flap-shade]");
-        const shadeUp = up.querySelector("[data-flap-shade]");
-        gsap.set([down, up], { autoAlpha: 1, rotateX: 0 });
-        gsap.set([shadeDown, shadeUp], { opacity: 0 });
-        const flap = direction === 1 ? down : up;
-        const cover = direction === 1 ? up : down;
-        const shade = direction === 1 ? shadeDown : shadeUp;
-        timeline.to(
-          flap,
-          {
-            rotateX: direction === 1 ? -180 : 180,
-            transformPerspective: 400,
-            duration: 0.48,
-            ease: "power2.inOut",
-          },
-          0,
-        );
-        if (shade) {
-          timeline.to(shade, { opacity: 0.42, duration: 0.22, ease: "power1.in" }, 0);
-        }
-        timeline.to(cover, { autoAlpha: 0, duration: 0.08, ease: "power1.in" }, 0.2);
+        const top = rootEl.querySelector<HTMLElement>('[data-flap="top"]');
+        const bottom = rootEl.querySelector<HTMLElement>('[data-flap="bottom"]');
+        if (!top || !bottom) return;
+        const front = direction === 1 ? top : bottom;
+        const back = direction === 1 ? bottom : top;
+        const frontShade = front.querySelector("[data-flap-shade]");
+        const backShade = back.querySelector("[data-flap-shade]");
+        const fold = direction === 1 ? -90 : 90;
+        gsap.set(front, { rotateX: 0, zIndex: 2 });
+        gsap.set(back, { rotateX: -fold, zIndex: 1 });
+        gsap.set(frontShade, { opacity: 0 });
+        gsap.set(backShade, { opacity: 0.35 });
+        timeline
+          .to(front, { rotateX: fold, duration: 0.28, ease: "power2.in" }, 0)
+          .to(frontShade, { opacity: 0.35, duration: 0.28, ease: "power2.in" }, 0)
+          .to(back, { rotateX: 0, duration: 0.27, ease: "back.out(1.2)" }, 0.28)
+          .to(backShade, { opacity: 0, duration: 0.27, ease: "power2.out" }, 0.28)
+          .call(
+            () => {
+              setFlip((currentFlip) =>
+                currentFlip ? { ...currentFlip, settled: true } : currentFlip,
+              );
+            },
+            undefined,
+            0.55,
+          );
       };
 
       const slug = new URLSearchParams(window.location.search).get("p");
@@ -177,7 +220,6 @@ export function HomeHero({
         gsap.set(cards, { autoAlpha: 0, clipPath: clipOpen });
         gsap.set(bgs, { autoAlpha: 0 });
         gsap.set(letters, { y: 0, autoAlpha: 1 });
-        hideFlaps();
         gsap.fromTo(
           incoming,
           { autoAlpha: 0 },
@@ -206,7 +248,6 @@ export function HomeHero({
         gsap.set(incoming, { autoAlpha: 1, clipPath: "inset(0% 100% 0% 0%)" });
         gsap.set(bgs, { autoAlpha: 0 });
         gsap.set(letters, { y: 24, autoAlpha: 0 });
-        hideFlaps();
         const stagger = letterStagger(letters.length, 0.32, 0.4);
         gsap
           .timeline({ onComplete: settle })
@@ -250,6 +291,7 @@ export function HomeHero({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const hero = root.current;
       if (!hero) return;
       const rect = hero.getBoundingClientRect();
@@ -261,17 +303,25 @@ export function HomeHero({
         if (tag === "INPUT" || tag === "TEXTAREA" || target.isContentEditable) return;
       }
       event.preventDefault();
-      if (event.key === "ArrowRight") go(indexRef.current + 1, 1);
-      else go(indexRef.current - 1, -1);
+      step(event.key === "ArrowRight" ? 1 : -1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go]);
+  }, [step]);
 
   if (!active) return null;
 
   const current = pad(index + 1);
   const total = pad(count);
+  const old = flip ? pad(flip.from + 1) : current;
+  const nextward = flip?.direction !== -1;
+  const settled = Boolean(flip?.settled);
+  const staticTop = !flip || settled || nextward ? current : old;
+  const staticBottom = !flip || settled || !nextward ? current : old;
+  const topFlap = flip ? (nextward ? old : current) : current;
+  const bottomFlap = flip ? (nextward ? current : old) : current;
+  const controlText =
+    "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center px-1 text-[13px] leading-[1.1] tracking-[0.02em] whitespace-nowrap text-ink uppercase transition-colors duration-200 hover:text-accent focus-visible:text-accent motion-reduce:transition-none";
 
   return (
     <section
@@ -293,8 +343,7 @@ export function HomeHero({
         if (event.target instanceof Element && event.target.closest("button, [data-hero-thumbs]")) {
           return;
         }
-        if (dx < 0) go(index + 1, 1);
-        else go(index - 1, -1);
+        step(dx < 0 ? 1 : -1);
       }}
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -328,7 +377,11 @@ export function HomeHero({
             aria-label={`${index + 1} of ${count}`}
             className="relative"
           >
-            <Link href={`/work/${active.slug}`} className={`relative block ${focusRing}`}>
+            <Link
+              href={`/work/${active.slug}`}
+              prefetch
+              className={`group/card relative block ${focusRing}`}
+            >
               <div className="relative z-0 aspect-[4/5] w-full max-h-[calc(100svh-72px-13.5rem)] overflow-hidden md:aspect-[16/10] md:max-h-none">
                 {slides.map((slide, slideIndex) => (
                   <div
@@ -352,15 +405,15 @@ export function HomeHero({
                             }
                           : undefined
                       }
-                      className="object-cover"
+                      className="object-cover transition-transform duration-400 ease-out motion-safe:group-hover/card:scale-[1.03] motion-reduce:transition-none"
                     />
-                    <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-bg to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 h-[60%] bg-[linear-gradient(to_top,color-mix(in_srgb,var(--bg)_88%,transparent)_0%,color-mix(in_srgb,var(--bg)_55%,transparent)_45%,color-mix(in_srgb,var(--bg)_22%,transparent)_75%,transparent_100%)] md:h-full" />
                   </div>
                 ))}
               </div>
               <h2
                 data-hero-title
-                className="absolute inset-x-0 bottom-[10%] z-20 text-balance text-center font-serif text-[clamp(48px,14vw,56px)] leading-[0.9] tracking-[-0.03em] text-ink lowercase md:inset-x-[-14vw] md:bottom-[-0.08em] md:text-[clamp(56px,15vw,210px)]"
+                className="absolute inset-x-0 bottom-[10%] z-20 text-balance text-center font-serif text-[clamp(48px,14vw,56px)] leading-[0.9] tracking-[-0.03em] text-ink lowercase [text-shadow:0_0_0.5em_color-mix(in_srgb,var(--bg)_55%,transparent),0_0_0.12em_color-mix(in_srgb,var(--bg)_40%,transparent)] md:inset-x-[-14vw] md:bottom-[-0.08em] md:text-[clamp(56px,15vw,210px)]"
               >
                 <span className="sr-only">{active.title}</span>
                 <span aria-hidden="true">
@@ -394,43 +447,42 @@ export function HomeHero({
             aria-hidden="true"
             className="mt-3 flex justify-end md:absolute md:top-0 md:left-full md:mt-0 md:ml-6"
           >
-            <div className="relative h-[92px] w-[104px] md:h-[150px] md:w-[170px]">
-              <span className="absolute bottom-0 left-0 z-0 h-px w-[138.9px] origin-left -rotate-[41.5deg] bg-accent md:w-[226.7px]" />
-              <div className={`absolute top-0 left-0 z-10 h-[44px] [perspective:400px] md:h-[72px] ${figure}`}>
-                <div
-                  data-count-face
-                  className="text-[44px] md:text-[72px]"
-                >
-                  {current}
-                </div>
-                <div
-                  data-flap="down"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-1/2 overflow-hidden opacity-0 [backface-visibility:hidden]"
-                  style={{ transformOrigin: "center bottom" }}
-                >
-                  <div data-flap-text className="h-[200%] text-[44px] md:text-[72px]">
-                    {current}
-                  </div>
-                  <div data-flap-shade className="absolute inset-0 bg-bg opacity-0" />
-                </div>
-                <div
-                  data-flap="up"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 overflow-hidden opacity-0 [backface-visibility:hidden]"
-                  style={{ transformOrigin: "center top" }}
-                >
-                  <div
-                    data-flap-text
-                    className="h-[200%] -translate-y-1/2 text-[44px] md:text-[72px]"
-                  >
-                    {current}
-                  </div>
-                  <div data-flap-shade className="absolute inset-0 bg-bg opacity-0" />
-                </div>
+            {/* Square % in em so it scales with the digits. The card is the two
+                digit cells plus 0.125em (6px at 48px). The slash clears both. */}
+            <div
+              data-count={current}
+              className="relative size-[2.209em] font-serif text-[32px] leading-none text-ink md:text-[48px]"
+            >
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className="absolute inset-0 size-full overflow-visible text-accent"
+              >
+                <line
+                  x1="0"
+                  y1="100"
+                  x2="100"
+                  y2="0"
+                  stroke="currentColor"
+                  vectorEffect="non-scaling-stroke"
+                  className="[stroke-width:0.04em]"
+                />
+              </svg>
+              <div
+                data-flip
+                className="absolute top-0 left-0 h-[1em] w-[1.11em] [perspective:600px]"
+              >
+                <FlipFace part="top" label={staticTop} />
+                <FlipFace part="bottom" label={staticBottom} />
+                <FlipFace part="top" label={topFlap} flap />
+                <FlipFace part="bottom" label={bottomFlap} flap />
+                <span className="pointer-events-none absolute inset-x-0 top-[calc(50%-0.5px)] z-10 h-px bg-[color-mix(in_srgb,var(--ink)_8%,transparent)]" />
               </div>
               <span
-                className={`absolute right-0 bottom-0 z-10 text-[44px] md:text-[72px] ${figure}`}
+                data-count-total
+                className="absolute right-[0.19em] bottom-[0.06em] flex h-[1em] items-center"
               >
-                {total}
+                <Digits label={total} />
               </span>
             </div>
           </div>
@@ -441,8 +493,8 @@ export function HomeHero({
         <button
           type="button"
           aria-label="Previous project"
-          onClick={() => go(index - 1, -1)}
-          className={`inline-flex min-h-11 shrink-0 items-center justify-center px-1 text-[13px] leading-[1.1] tracking-[0.02em] whitespace-nowrap text-ink uppercase transition-colors duration-200 hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${focusRing}`}
+          onClick={() => step(-1)}
+          className={`${controlText} ${focusRing}`}
         >
           Prev
         </button>
@@ -450,7 +502,7 @@ export function HomeHero({
           <div
             ref={thumbRow}
             data-hero-thumbs
-            className="flex w-max max-w-full gap-1.5 overflow-x-auto pb-2 [scrollbar-width:none] md:gap-2 [&::-webkit-scrollbar]:hidden"
+            className="flex w-max max-w-full gap-1.5 overflow-x-auto px-1 pt-1 pb-2 [scrollbar-width:none] md:gap-2 [&::-webkit-scrollbar]:hidden"
           >
             {slides.map((slide, slideIndex) => {
               const selected = slideIndex === index;
@@ -461,7 +513,7 @@ export function HomeHero({
                   aria-label={slide.title}
                   aria-current={selected ? "true" : undefined}
                   onClick={() => go(slideIndex, slideIndex > index ? 1 : -1)}
-                  className={`flex shrink-0 flex-col ${focusRing}`}
+                  className="group flex shrink-0 cursor-pointer flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <span className="relative block h-14 w-11 md:h-20 md:w-16">
                     <Image
@@ -471,7 +523,11 @@ export function HomeHero({
                       sizes="64px"
                       loading={selected ? "eager" : "lazy"}
                       fetchPriority="low"
-                      className={`object-cover ${selected ? "" : "grayscale opacity-70"}`}
+                      className={`object-cover transition-[filter,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                        selected
+                          ? ""
+                          : "opacity-70 grayscale group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0"
+                      }`}
                     />
                     {slide.isNew ? (
                       <span className="absolute top-0.5 left-0.5 text-[10px] leading-none tracking-[0.04em] text-accent uppercase">
@@ -490,8 +546,8 @@ export function HomeHero({
         <button
           type="button"
           aria-label="Next project"
-          onClick={() => go(index + 1, 1)}
-          className={`inline-flex min-h-11 shrink-0 items-center justify-center px-1 text-[13px] leading-[1.1] tracking-[0.02em] whitespace-nowrap text-ink uppercase transition-colors duration-200 hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${focusRing}`}
+          onClick={() => step(1)}
+          className={`${controlText} ${focusRing}`}
         >
           Next
         </button>
