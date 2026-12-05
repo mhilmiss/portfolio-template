@@ -98,7 +98,13 @@ export function HomeHero({
   const previous = useRef(initialIndex);
   const directionRef = useRef<1 | -1>(1);
   const animating = useRef(playIntro);
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  const touch = useRef<{
+    x: number;
+    y: number;
+    id: number;
+    locked: boolean;
+    ignore: boolean;
+  } | null>(null);
   const count = slides.length;
   const active = slides[index] ?? slides[0];
 
@@ -346,22 +352,44 @@ export function HomeHero({
       ref={root}
       aria-roledescription="carousel"
       aria-label="Selected work"
-      className="relative flex h-[calc(100svh-72px)] flex-col bg-bg"
+      className="relative flex h-[calc(100svh-72px)] flex-col bg-bg touch-pan-y overscroll-x-none"
       onPointerDown={(event) => {
         if (event.pointerType === "mouse") return;
-        touch.current = { x: event.clientX, y: event.clientY };
+        const target = event.target;
+        touch.current = {
+          x: event.clientX,
+          y: event.clientY,
+          id: event.pointerId,
+          locked: false,
+          ignore:
+            target instanceof Element &&
+            Boolean(target.closest("button, [data-hero-thumbs]")),
+        };
+      }}
+      onPointerMove={(event) => {
+        const start = touch.current;
+        if (!start || start.ignore || event.pointerId !== start.id) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        if (!start.locked) {
+          if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
+          start.locked = true;
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }
+        event.preventDefault();
       }}
       onPointerUp={(event) => {
         const start = touch.current;
         touch.current = null;
-        if (!start || event.pointerType === "mouse") return;
+        if (!start || start.ignore || event.pointerType === "mouse") return;
+        if (event.pointerId !== start.id) return;
         const dx = event.clientX - start.x;
         const dy = event.clientY - start.y;
         if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return;
-        if (event.target instanceof Element && event.target.closest("button, [data-hero-thumbs]")) {
-          return;
-        }
         step(dx < 0 ? 1 : -1);
+      }}
+      onPointerCancel={() => {
+        touch.current = null;
       }}
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
