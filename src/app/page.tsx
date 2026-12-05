@@ -1,18 +1,40 @@
-import { ImageMarquee } from "@/components/image-marquee";
-import { ProjectStrip } from "@/components/project-strip";
-import { projects, workYears } from "@/content/projects";
-import { site } from "@/content/site";
+import { Suspense } from "react";
+import { HomeHero, type HeroSlide } from "@/components/home-hero";
+import { frameSrc, projects } from "@/content/projects";
 
-// The header is in normal flow. This padding is the gap under it: ~48px mobile / ~96px desktop.
-// The page scrolls vertically when the screen is shorter than the content.
-export default function Home() {
+const slides: HeroSlide[] = projects.map((project) => ({
+  slug: project.slug,
+  title: project.title,
+  src: frameSrc(project.cover.src),
+  alt: project.cover.alt,
+  isNew: project.isNew,
+}));
+
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="flex flex-1 flex-col pt-12 md:pt-24">
-      <noscript>
-        <style>{"[data-slice]{clip-path:none!important}"}</style>
-      </noscript>
-      <ImageMarquee {...site.band} />
-      <ProjectStrip projects={projects} label={site.workLabel} years={workYears} />
+    <main className="flex flex-1 flex-col">
+      <Suspense fallback={<HomeHero slides={slides} initialIndex={0} playIntro={false} />}>
+        <HeroFromParams searchParams={searchParams} />
+      </Suspense>
     </main>
+  );
+}
+
+async function HeroFromParams({
+  searchParams,
+}: {
+  searchParams: PageProps<"/">["searchParams"];
+}) {
+  const params = await searchParams;
+  const raw = params.p;
+  const slug = Array.isArray(raw) ? raw[0] : raw;
+  const found = slides.findIndex((slide) => slide.slug === slug);
+
+  return (
+    <HomeHero
+      slides={slides}
+      initialIndex={found >= 0 ? found : 0}
+      playIntro={found < 0}
+    />
   );
 }
