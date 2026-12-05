@@ -425,13 +425,13 @@ export function HomeHero({
                       }
                       className="object-cover transition-transform duration-400 ease-out motion-safe:group-hover/card:scale-[1.03] motion-reduce:transition-none"
                     />
-                    <div className="absolute inset-x-0 bottom-0 h-[60%] bg-[linear-gradient(to_top,color-mix(in_srgb,var(--bg)_88%,transparent)_0%,color-mix(in_srgb,var(--bg)_55%,transparent)_45%,color-mix(in_srgb,var(--bg)_22%,transparent)_75%,transparent_100%)] md:h-full" />
+                    <div className="absolute inset-0 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--bg)_75%,transparent)_0%,color-mix(in_srgb,var(--bg)_40%,transparent)_50%,color-mix(in_srgb,var(--bg)_12%,transparent)_72%,transparent_88%)]" />
                   </div>
                 ))}
               </div>
               <h2
                 data-hero-title
-                className="absolute inset-x-0 bottom-[10%] z-20 text-balance text-center font-serif text-[clamp(48px,14vw,56px)] leading-[0.9] tracking-[-0.03em] text-ink lowercase [text-shadow:0_0_0.5em_color-mix(in_srgb,var(--bg)_55%,transparent),0_0_0.12em_color-mix(in_srgb,var(--bg)_40%,transparent)] md:inset-x-[-14vw] md:bottom-[-0.08em] md:text-[clamp(56px,15vw,210px)]"
+                className="absolute inset-x-0 bottom-[10%] z-20 text-balance text-center font-serif text-[clamp(48px,14vw,56px)] leading-[0.9] tracking-[-0.03em] text-ink lowercase [text-shadow:0_0_0.5em_color-mix(in_srgb,var(--bg)_55%,transparent),0_0_0.12em_color-mix(in_srgb,var(--bg)_40%,transparent)] md:inset-x-[-14vw] md:bottom-[-0.25em] md:text-[clamp(56px,15vw,210px)]"
               >
                 <span className="sr-only">{active.title}</span>
                 <span aria-hidden="true">
