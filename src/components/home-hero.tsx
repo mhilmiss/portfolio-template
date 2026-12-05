@@ -52,16 +52,23 @@ function FlipFace({
       data-flap={flap ? part : undefined}
       data-static={flap ? undefined : part}
       data-label={label}
-      className={`absolute inset-x-0 h-1/2 overflow-hidden bg-bg ${
+      className={`absolute inset-x-0 h-1/2 bg-bg opacity-100 ${
         top ? "top-0 origin-bottom" : "bottom-0 origin-top"
-      } ${flap ? "z-[1] [backface-visibility:hidden]" : "z-0"}`}
+      } ${flap ? "z-[1]" : "z-0"}`}
     >
-      <div className={`absolute inset-x-0 h-[200%] ${top ? "top-0" : "bottom-0"}`}>
-        <div className="flex h-[1em] items-center justify-center">
-          <Digits label={label} />
+      <div className="absolute inset-0 overflow-hidden bg-bg">
+        <div className={`absolute inset-x-0 h-[200%] ${top ? "top-0" : "bottom-0"}`}>
+          <div className="flex h-[1em] items-center justify-center">
+            <Digits label={label} />
+          </div>
         </div>
+        {flap ? (
+          <div
+            data-flap-shade
+            className="pointer-events-none absolute inset-0 bg-[#000] opacity-0"
+          />
+        ) : null}
       </div>
-      {flap ? <div data-flap-shade className="absolute inset-0 bg-black opacity-0" /> : null}
     </div>
   );
 }
@@ -162,6 +169,7 @@ export function HomeHero({
         gsap.set(bgs, { autoAlpha: 0 });
         gsap.set(bgIn, { autoAlpha: 0.11 });
         gsap.set(letters, { y: 0, autoAlpha: 1 });
+        gsap.set(rootEl.querySelectorAll("[data-static]"), { visibility: "visible" });
         animating.current = false;
         previous.current = to;
         setFlip(null);
@@ -178,14 +186,24 @@ export function HomeHero({
         const back = direction === 1 ? bottom : top;
         const frontShade = front.querySelector("[data-flap-shade]");
         const backShade = back.querySelector("[data-flap-shade]");
+        const frontStatic = rootEl.querySelector<HTMLElement>(
+          direction === 1 ? '[data-static="top"]' : '[data-static="bottom"]',
+        );
+        const backStatic = rootEl.querySelector<HTMLElement>(
+          direction === 1 ? '[data-static="bottom"]' : '[data-static="top"]',
+        );
         const fold = direction === 1 ? -90 : 90;
-        gsap.set(front, { rotateX: 0, zIndex: 2 });
-        gsap.set(back, { rotateX: -fold, zIndex: 1 });
+        gsap.set(rootEl.querySelectorAll("[data-static]"), { zIndex: 0, visibility: "visible" });
+        gsap.set(front, { rotateX: 0, zIndex: 3, opacity: 1 });
+        gsap.set(back, { rotateX: -fold, zIndex: 2, opacity: 1 });
         gsap.set(frontShade, { opacity: 0 });
         gsap.set(backShade, { opacity: 0.35 });
+        if (frontStatic) gsap.set(frontStatic, { visibility: "hidden" });
         timeline
           .to(front, { rotateX: fold, duration: 0.28, ease: "power2.in" }, 0)
           .to(frontShade, { opacity: 0.35, duration: 0.28, ease: "power2.in" }, 0)
+          .set(frontStatic, { visibility: "visible" }, 0.28)
+          .set(backStatic, { visibility: "hidden" }, 0.28)
           .to(back, { rotateX: 0, duration: 0.27, ease: "back.out(1.2)" }, 0.28)
           .to(backShade, { opacity: 0, duration: 0.27, ease: "power2.out" }, 0.28)
           .call(
