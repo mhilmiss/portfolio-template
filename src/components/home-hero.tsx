@@ -387,13 +387,13 @@ export function HomeHero({
         ))}
       </div>
 
-      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-5 md:static md:px-6">
+      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-5 md:static md:z-auto md:px-6">
         <div className="relative w-full max-w-[760px] md:static md:w-[56vw]">
           <div
             role="group"
             aria-roledescription="slide"
             aria-label={`${index + 1} of ${count}`}
-            className="relative"
+            className="relative z-10"
           >
             <Link
               href={`/work/${active.slug}`}
