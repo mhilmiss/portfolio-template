@@ -387,8 +387,8 @@ export function HomeHero({
         ))}
       </div>
 
-      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-5 md:px-6">
-        <div className="relative w-full max-w-[760px] md:w-[56vw]">
+      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-5 md:static md:px-6">
+        <div className="relative w-full max-w-[760px] md:static md:w-[56vw]">
           <div
             role="group"
             aria-roledescription="slide"
@@ -463,13 +463,13 @@ export function HomeHero({
 
           <div
             aria-hidden="true"
-            className="mt-3 flex justify-end md:absolute md:top-0 md:left-full md:mt-0 md:ml-6"
+            className="mt-3 flex justify-end md:absolute md:top-[-6px] md:right-8 md:z-[60] md:mt-0"
           >
-            {/* Square % in em so it scales with the digits. The card is the two
-                digit cells plus 0.125em (6px at 48px). The slash clears both. */}
+            {/* Square % in em so it scales with the digits. Desktop type is 28px,
+                so the box, card, and slash thickness shrink with it. */}
             <div
               data-count={current}
-              className="relative size-[2.209em] font-serif text-[32px] leading-none text-ink md:text-[48px]"
+              className="relative size-[2.209em] font-serif text-[32px] leading-none text-ink md:text-[28px]"
             >
               <svg
                 viewBox="0 0 100 100"
@@ -483,7 +483,16 @@ export function HomeHero({
                   y2="0"
                   stroke="currentColor"
                   vectorEffect="non-scaling-stroke"
-                  className="[stroke-width:0.04em]"
+                  className="[stroke-width:0.04em] md:hidden"
+                />
+                <line
+                  x1="25"
+                  y1="75"
+                  x2="75"
+                  y2="25"
+                  stroke="currentColor"
+                  vectorEffect="non-scaling-stroke"
+                  className="hidden [stroke-width:0.04em] md:block"
                 />
               </svg>
               <div
