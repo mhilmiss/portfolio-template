@@ -95,6 +95,8 @@ export function HomeHero({
   const suppressClick = useRef(false);
   const router = useRouter();
   const [index, setIndex] = useState(initialIndex);
+  // First paint keeps the photo and title out. Released before the intro plays.
+  const [holdIntro, setHoldIntro] = useState(playIntro);
   const [announcement, setAnnouncement] = useState("");
   const [bgReady, setBgReady] = useState(false);
   const [flip, setFlip] = useState<Flip | null>(null);
@@ -227,6 +229,19 @@ export function HomeHero({
           );
       };
 
+      if (
+        playIntro &&
+        from === to &&
+        performance.getEntriesByName("hero-mount").length === 0
+      ) {
+        performance.mark("hero-mount");
+      }
+      // The server paint is still holding the photo and title. The next pass plays the intro.
+      if (playIntro && holdIntro && from === to) {
+        setHoldIntro(false);
+        return;
+      }
+
       const slug = new URLSearchParams(window.location.search).get("p");
       const urlMatchesSlide = Boolean(slug && slides[to]?.slug === slug);
 
@@ -242,7 +257,25 @@ export function HomeHero({
 
       if (reduce) {
         if (from === to) {
-          settle();
+          if (!playIntro) {
+            settle();
+            return;
+          }
+          if (performance.getEntriesByName("hero-wipe").length === 0) {
+            performance.mark("hero-wipe");
+          }
+          gsap.set(cards, { autoAlpha: 0, clipPath: clipOpen });
+          gsap.set(incoming, { autoAlpha: 0, clipPath: clipOpen });
+          gsap.set(bgs, { autoAlpha: 0 });
+          gsap.set(letters, { y: 0, autoAlpha: 0 });
+          gsap.to(incoming, { autoAlpha: 1, duration: 0.2, ease: "power1.out" });
+          gsap.to(bgIn, { autoAlpha: 0.11, duration: 0.2, ease: "power1.out" });
+          gsap.to(letters, {
+            autoAlpha: 1,
+            duration: 0.2,
+            ease: "power1.out",
+            onComplete: settle,
+          });
           return;
         }
         gsap.set(cards, { autoAlpha: 0, clipPath: clipOpen });
@@ -277,16 +310,65 @@ export function HomeHero({
         gsap.set(bgs, { autoAlpha: 0 });
         gsap.set(letters, { y: 24, autoAlpha: 0 });
         const stagger = letterStagger(letters.length, 0.32, 0.4);
-        gsap
-          .timeline({ onComplete: settle })
-          .to(incoming, { clipPath: clipOpen, duration: 0.55, ease: "power3.out" })
-          .to(bgIn, { autoAlpha: 0.11, duration: 0.55, ease: "power2.out" }, 0)
-          .to(
-            letters,
-            { y: 0, autoAlpha: 1, duration: 0.4, stagger, ease: "power3.out" },
-            0.32,
-          );
-        return;
+        const img = incoming.querySelector("img");
+        let timeout = 0;
+        let started = false;
+        let titled = false;
+        const addTitle = (timeline: gsap.core.Timeline) => {
+          if (titled) return;
+          titled = true;
+          const tween = {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.4,
+            stagger,
+            ease: "power3.out",
+          };
+          if (timeline.progress() < 1) {
+            timeline.to(letters, tween, Math.max(0.32, timeline.time()));
+          } else {
+            gsap.to(letters, { ...tween, onComplete: settle });
+          }
+        };
+        let onTitle: (() => void) | null = null;
+        const begin = () => {
+          if (started) return;
+          started = true;
+          window.clearTimeout(timeout);
+          img?.removeEventListener("load", begin);
+          if (performance.getEntriesByName("hero-wipe").length === 0) {
+            performance.mark("hero-wipe");
+          }
+          const timeline = gsap.timeline({
+            onComplete: () => {
+              if (titled) settle();
+              else animating.current = false;
+            },
+          });
+          timeline
+            .to(incoming, { clipPath: clipOpen, duration: 0.55, ease: "power3.out" })
+            .to(bgIn, { autoAlpha: 0.11, duration: 0.55, ease: "power2.out" }, 0);
+          if (!img || (img.complete && img.naturalWidth > 0)) addTitle(timeline);
+          else {
+            onTitle = () => addTitle(timeline);
+            img.addEventListener("load", onTitle, { once: true });
+            img.addEventListener("error", onTitle, { once: true });
+          }
+        };
+        if (img && img.complete && img.naturalWidth > 0) begin();
+        else {
+          timeout = window.setTimeout(begin, 300);
+          img?.addEventListener("load", begin, { once: true });
+        }
+        return () => {
+          window.clearTimeout(timeout);
+          img?.removeEventListener("load", begin);
+          if (onTitle && img) {
+            img.removeEventListener("load", onTitle);
+            img.removeEventListener("error", onTitle);
+          }
+          animating.current = false;
+        };
       }
 
       const hidden = directionRef.current === 1 ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)";
@@ -313,7 +395,7 @@ export function HomeHero({
         animating.current = false;
       };
     },
-    { scope: root, dependencies: [index, playIntro] },
+    { scope: root, dependencies: [index, playIntro, holdIntro] },
   );
 
   useEffect(() => {
@@ -354,6 +436,7 @@ export function HomeHero({
   return (
     <section
       ref={root}
+      data-hero-intro={holdIntro ? "" : undefined}
       aria-roledescription="carousel"
       aria-label="Selected work"
       className="relative flex h-[calc(100svh-72px)] flex-col bg-bg touch-pan-y overscroll-x-none"
@@ -467,7 +550,7 @@ export function HomeHero({
                   <div
                     key={slide.slug}
                     data-hero-card
-                    className={`absolute inset-0 ${slideIndex === index ? "" : "opacity-0"}`}
+                    className={`absolute inset-0 ${slideIndex === index ? "" : "opacity-0"}${holdIntro ? " [clip-path:inset(0%_100%_0%_0%)]" : ""}`}
                     aria-hidden={slideIndex !== index}
                   >
                     <Image
@@ -506,13 +589,13 @@ export function HomeHero({
                         <span
                           key={`${active.slug}-${wordIndex}-${charIndex}`}
                           data-hero-letter
-                          className="inline-block"
+                          className={`inline-block${holdIntro ? " invisible" : ""}`}
                         >
                           {char}
                         </span>
                       ))}
                       {wordIndex < words.length - 1 ? (
-                        <span data-hero-letter className="inline-block">
+                        <span data-hero-letter className={`inline-block${holdIntro ? " invisible" : ""}`}>
                           {"\u00A0"}
                         </span>
                       ) : null}

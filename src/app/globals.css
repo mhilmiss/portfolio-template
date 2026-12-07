@@ -162,3 +162,11 @@ html[data-hero-case="fade"] main {
   opacity: 0;
   transition: opacity 150ms linear;
 }
+
+/* First paint of the home intro: ink, counter, and controls. The photo and title wait for the wipe. */
+[data-hero-intro] [data-hero-card] {
+  clip-path: inset(0% 100% 0% 0%);
+}
+[data-hero-intro] [data-hero-letter] {
+  visibility: hidden;
+}
