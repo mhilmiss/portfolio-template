@@ -60,7 +60,10 @@ async function CaseStudy({ params }: { params: PageProps<"/work/[slug]">["params
           <RollText>← All work</RollText>
         </Link>
       </div>
-      <h1 className="mt-6 px-4 font-serif text-[44px] leading-[0.92] tracking-[-0.03em] lowercase md:mt-8 md:px-6 md:text-[112px]">
+      <h1
+        data-case-title=""
+        className="mt-6 px-4 font-serif text-[44px] leading-[0.92] tracking-[-0.03em] lowercase md:mt-8 md:px-6 md:text-[112px]"
+      >
         {project.title}
       </h1>
 
@@ -71,6 +74,7 @@ async function CaseStudy({ params }: { params: PageProps<"/work/[slug]">["params
           sizes="100vw"
           priority
           immediate
+          caseCover
           className="aspect-[4/3] w-full md:aspect-auto md:h-[70vh] md:min-h-[320px]"
         />
       </div>

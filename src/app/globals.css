@@ -137,3 +137,28 @@
     @apply font-sans;
   }
 }
+
+/* Held while the hero card flies into the case page, so the real cover and title don't double. */
+html[data-hero-case] [data-case-cover],
+html[data-hero-case] [data-case-title],
+html[data-hero-case] [data-hero-frame],
+html[data-hero-case] [data-hero-title] {
+  visibility: hidden;
+}
+
+html[data-hero-case] header.sticky {
+  opacity: 1;
+}
+
+html[data-hero-fade="all"] [data-count],
+html[data-hero-fade="all"] [data-hero-thumbs],
+html[data-hero-fade="all"] [aria-label="Previous project"],
+html[data-hero-fade="all"] [aria-label="Next project"] {
+  opacity: 0;
+  transition: opacity 0.2s linear;
+}
+
+html[data-hero-case="fade"] main {
+  opacity: 0;
+  transition: opacity 150ms linear;
+}

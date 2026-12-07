@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { playHeroCaseTransition } from "@/lib/hero-case-transition";
 import { gsap, useGSAP } from "@/lib/gsap";
 
 export type HeroSlide = {
@@ -90,6 +92,8 @@ export function HomeHero({
 }) {
   const root = useRef<HTMLElement>(null);
   const thumbRow = useRef<HTMLDivElement>(null);
+  const suppressClick = useRef(false);
+  const router = useRouter();
   const [index, setIndex] = useState(initialIndex);
   const [announcement, setAnnouncement] = useState("");
   const [bgReady, setBgReady] = useState(false);
@@ -385,6 +389,9 @@ export function HomeHero({
         if (event.pointerId !== start.id) return;
         const dx = event.clientX - start.x;
         const dy = event.clientY - start.y;
+        if (start.locked || (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy))) {
+          suppressClick.current = true;
+        }
         if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return;
         step(dx < 0 ? 1 : -1);
       }}
@@ -427,8 +434,35 @@ export function HomeHero({
               href={`/work/${active.slug}`}
               prefetch
               className={`group/card relative block ${focusRing}`}
+              onClick={(event) => {
+                if (suppressClick.current) {
+                  suppressClick.current = false;
+                  event.preventDefault();
+                  return;
+                }
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                  return;
+                }
+                const frame = event.currentTarget.querySelector<HTMLElement>("[data-hero-frame]");
+                const image = frame?.querySelector<HTMLImageElement>(
+                  "[data-hero-card]:not(.opacity-0) img",
+                );
+                const titleEl = event.currentTarget.querySelector<HTMLElement>("[data-hero-title]");
+                if (!frame || !image || !titleEl) return;
+                event.preventDefault();
+                playHeroCaseTransition({
+                  title: active.title,
+                  frame,
+                  image,
+                  titleEl,
+                  navigate: () => router.push(`/work/${active.slug}`),
+                });
+              }}
             >
-              <div className="relative z-0 aspect-[4/5] w-full max-h-[calc(100svh-72px-13.5rem)] overflow-hidden md:aspect-[16/10] md:max-h-none">
+              <div
+                data-hero-frame
+                className="relative z-0 aspect-[4/5] w-full max-h-[calc(100svh-72px-13.5rem)] overflow-hidden md:aspect-[16/10] md:max-h-none"
+              >
                 {slides.map((slide, slideIndex) => (
                   <div
                     key={slide.slug}
