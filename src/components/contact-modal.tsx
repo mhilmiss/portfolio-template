@@ -16,9 +16,6 @@ import { site } from "@/content/site";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { setMarqueesHeld } from "@/lib/marquee-hold";
 
-const focusRing =
-  "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent";
-
 const panelFocus =
   "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-on-cream)]";
 
@@ -116,7 +113,7 @@ export function ContactButton() {
       ref={buttonRef}
       onClick={contact.open}
       aria-haspopup="dialog"
-      className={`group inline-flex min-h-11 items-center px-2 text-[13px] leading-[1.1] tracking-[0.02em] text-accent uppercase ${focusRing}`}
+      className="group inline-flex min-h-11 items-center px-2 text-[13px] leading-[1.1] tracking-[0.02em] text-accent uppercase focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#cc9933]"
     >
       <RollText>Contact</RollText>
     </button>
