@@ -59,10 +59,13 @@ let contactReturn: HTMLElement | null = null;
 export function ContactProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("closed");
   const phaseRef = useRef(phase);
-  phaseRef.current = phase;
   const historyPushed = useRef(false);
   const historyClosing = useRef(false);
   const held = phase !== "closed";
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
 
   useEffect(() => {
     setMarqueesHeld(held);

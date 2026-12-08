@@ -16,7 +16,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className={`group mt-10 self-start text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase ${focusRing}`}
+        className={`group mt-10 inline-block min-h-11 -my-[calc((2.75rem-1lh)/2)] self-start py-[calc((2.75rem-1lh)/2)] text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase md:my-0 md:min-h-0 md:py-0 ${focusRing}`}
       >
         <RollText>← All work</RollText>
       </Link>

@@ -16,7 +16,7 @@ const canFollow =
   "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
 const focusRing =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#cc9933]";
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#cc9933]";
 
 type NextProjectProps = {
   slug: string;

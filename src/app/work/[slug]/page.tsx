@@ -55,7 +55,7 @@ async function CaseStudy({ params }: { params: PageProps<"/work/[slug]">["params
       <div className="px-4 pt-8 md:px-6 md:pt-12">
         <Link
           href={`/?p=${slug}`}
-          className={`group self-start text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase ${focusRing}`}
+          className={`group inline-block min-h-11 -my-[calc((2.75rem-1lh)/2)] self-start py-[calc((2.75rem-1lh)/2)] text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase md:my-0 md:min-h-0 md:py-0 ${focusRing}`}
         >
           <RollText>← All work</RollText>
         </Link>

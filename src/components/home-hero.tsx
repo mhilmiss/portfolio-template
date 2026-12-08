@@ -106,10 +106,12 @@ function fitHeroTitle(rootEl: HTMLElement) {
     const tooTall = title.offsetHeight > limit + 0.5;
     words.forEach((word) => {
       word.style.whiteSpace = "nowrap";
+      word.style.maxWidth = "none";
     });
     const tooWide = title.scrollWidth > title.clientWidth + 1;
     words.forEach((word) => {
       word.style.whiteSpace = "";
+      word.style.maxWidth = "";
     });
     if (!tooTall && !tooWide) return;
     if (size <= floor + 0.25) return;
@@ -742,14 +744,14 @@ export function HomeHero({
               </div>
               <h2
                 data-hero-title
-                className="absolute inset-x-0 bottom-[10%] z-20 text-balance text-center font-serif text-[clamp(48px,14vw,56px)] leading-[0.9] tracking-[-0.03em] text-ink lowercase hyphens-auto [overflow-wrap:anywhere] [text-shadow:0_0_0.5em_color-mix(in_srgb,var(--bg)_55%,transparent),0_0_0.12em_color-mix(in_srgb,var(--bg)_40%,transparent)] md:inset-x-[-14vw] md:bottom-[-0.25em] md:text-[clamp(56px,15vw,210px)]"
+                className="absolute inset-x-0 bottom-[10%] z-20 text-balance text-center font-serif text-[clamp(48px,14vw,56px)] leading-[0.9] tracking-[-0.03em] text-ink lowercase hyphens-manual wrap-normal [word-break:normal] [text-shadow:0_0_0.5em_color-mix(in_srgb,var(--bg)_55%,transparent),0_0_0.12em_color-mix(in_srgb,var(--bg)_40%,transparent)] md:inset-x-[-14vw] md:bottom-[-0.25em] md:text-[clamp(56px,15vw,210px)]"
               >
                 <span className="sr-only">{active.title}</span>
                 <span aria-hidden="true">
                   {active.title.split(" ").map((word, wordIndex, words) => (
                     <span
                       key={`${active.slug}-${wordIndex}`}
-                      className="inline-block max-w-full hyphens-auto [overflow-wrap:anywhere]"
+                      className="inline-block max-w-full hyphens-manual wrap-normal [word-break:normal]"
                     >
                       {word.split("").map((char, charIndex) => (
                         <span
