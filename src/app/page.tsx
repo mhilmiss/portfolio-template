@@ -1,4 +1,5 @@
 import { HomeHero, type HeroSlide } from "@/components/home-hero";
+import { ProjectList } from "@/components/project-list";
 import { frameSrc, projects } from "@/content/projects";
 
 const slides: HeroSlide[] = projects.map((project) => ({
@@ -24,6 +25,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         slides={slides}
         initialIndex={found >= 0 ? found : 0}
         playIntro={found < 0}
+      />
+      <ProjectList
+        projects={projects.map((project) => ({
+          slug: project.slug,
+          title: project.title,
+          year: project.year,
+          type: project.services[0] ?? "",
+          image: project.cover.src,
+        }))}
       />
     </main>
   );
