@@ -8,7 +8,7 @@ import { RollText } from "@/components/roll-text";
 import { site } from "@/content/site";
 
 const focusRing =
-  "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent";
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#cc9933]";
 
 const navLink =
   "group inline-flex min-h-11 shrink-0 items-center px-2 text-[13px] leading-[1.1] tracking-[0.02em] whitespace-nowrap text-ink uppercase no-underline transition-colors duration-200 hover:text-accent focus-visible:text-accent motion-reduce:transition-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#cc9933]";
