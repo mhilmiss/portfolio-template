@@ -81,6 +81,15 @@ function letterStagger(count: number, start: number, duration: number) {
   return Math.min(0.02, room / (count - 1));
 }
 
+// Fades only the edge that still has thumbs past it. No mask when the row fits.
+function thumbMask(left: boolean, right: boolean) {
+  if (!left && !right) return undefined;
+  const start = left ? "transparent, #000 16px" : "#000";
+  const end = right ? "#000 calc(100% - 16px), transparent" : "#000";
+  const image = `linear-gradient(to right, ${start}, ${end})`;
+  return { maskImage: image, WebkitMaskImage: image } as const;
+}
+
 // Start from the CSS size, then step down until the title fits the card.
 // Runs before paint so the intro never shows the oversized size.
 function fitHeroTitle(rootEl: HTMLElement) {
@@ -216,14 +225,55 @@ export function HomeHero({
     return () => window.clearTimeout(timer);
   }, [index]);
 
+  const thumbReady = useRef(false);
+  const [thumbFade, setThumbFade] = useState({ left: false, right: false });
+
   useEffect(() => {
     const row = thumbRow.current;
     if (!row) return;
     const thumb = row.querySelector<HTMLElement>('[aria-current="true"]');
     if (!thumb) return;
-    const left = thumb.offsetLeft - (row.clientWidth - thumb.offsetWidth) / 2;
-    row.scrollTo({ left: Math.max(0, left) });
+    const behavior = thumbReady.current ? "smooth" : "auto";
+    thumbReady.current = true;
+    const pageX = window.scrollX;
+    const pageY = window.scrollY;
+    thumb.scrollIntoView({ inline: "center", block: "nearest", behavior });
+    if (window.scrollX !== pageX || window.scrollY !== pageY) window.scrollTo(pageX, pageY);
   }, [index]);
+
+  useEffect(() => {
+    const row = thumbRow.current;
+    if (!row) return;
+    const update = () => {
+      const next = {
+        left: row.scrollLeft > 1,
+        right: row.scrollLeft < row.scrollWidth - row.clientWidth - 1,
+      };
+      setThumbFade((current) =>
+        current.left === next.left && current.right === next.right ? current : next,
+      );
+    };
+    update();
+    row.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(row);
+    const onWheel = (event: WheelEvent) => {
+      if (row.scrollWidth <= row.clientWidth + 1) return;
+      // Trackpad and shift-wheel already move overflow-x. A vertical wheel does not.
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.deltaY === 0) return;
+      const max = row.scrollWidth - row.clientWidth;
+      const next = Math.min(max, Math.max(0, row.scrollLeft + event.deltaY));
+      if (next === row.scrollLeft) return;
+      event.preventDefault();
+      row.scrollLeft = next;
+    };
+    row.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      row.removeEventListener("scroll", update);
+      row.removeEventListener("wheel", onWheel);
+      observer.disconnect();
+    };
+  }, [slides.length, index]);
 
   useGSAP(
     () => {
@@ -790,7 +840,8 @@ export function HomeHero({
           <div
             ref={thumbRow}
             data-hero-thumbs
-            className="flex w-max max-w-full gap-1.5 overflow-x-auto px-1 pt-1 pb-2 [scrollbar-width:none] md:gap-2 [&::-webkit-scrollbar]:hidden"
+            style={thumbMask(thumbFade.left, thumbFade.right)}
+            className="flex w-max min-w-0 max-w-[calc(100%-176px)] snap-x snap-mandatory gap-1.5 overflow-x-auto px-1 pt-1 pb-2 [scrollbar-width:none] max-md:max-w-full md:gap-2 [&::-webkit-scrollbar]:hidden"
           >
             {slides.map((slide, slideIndex) => {
               const selected = slideIndex === index;
@@ -801,7 +852,7 @@ export function HomeHero({
                   aria-label={slide.title}
                   aria-current={selected ? "true" : undefined}
                   onClick={() => go(slideIndex, slideIndex > index ? 1 : -1)}
-                  className="group flex shrink-0 cursor-pointer flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="group flex shrink-0 snap-center cursor-pointer flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <span className="relative block h-14 w-11 md:h-20 md:w-16">
                     <Image
