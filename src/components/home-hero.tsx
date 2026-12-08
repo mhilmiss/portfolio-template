@@ -81,6 +81,34 @@ function letterStagger(count: number, start: number, duration: number) {
   return Math.min(0.02, room / (count - 1));
 }
 
+// Start from the CSS size, then step down until the title fits the card.
+// Runs before paint so the intro never shows the oversized size.
+function fitHeroTitle(rootEl: HTMLElement) {
+  const title = rootEl.querySelector<HTMLElement>("[data-hero-title]");
+  const frame = rootEl.querySelector<HTMLElement>("[data-hero-frame]");
+  if (!title || !frame) return;
+  const floor = window.matchMedia("(min-width: 768px)").matches ? 48 : 32;
+  title.style.fontSize = "";
+  let size = Number.parseFloat(window.getComputedStyle(title).fontSize);
+  const limit = frame.getBoundingClientRect().height * 0.75;
+  if (!Number.isFinite(size) || limit <= 0 || title.clientWidth <= 0) return;
+  const words = [...title.querySelectorAll<HTMLElement>('[aria-hidden="true"] > span')];
+  for (let step = 0; step < 40; step += 1) {
+    const tooTall = title.offsetHeight > limit + 0.5;
+    words.forEach((word) => {
+      word.style.whiteSpace = "nowrap";
+    });
+    const tooWide = title.scrollWidth > title.clientWidth + 1;
+    words.forEach((word) => {
+      word.style.whiteSpace = "";
+    });
+    if (!tooTall && !tooWide) return;
+    if (size <= floor + 0.25) return;
+    size = Math.max(floor, size * 0.92);
+    title.style.fontSize = `${size}px`;
+  }
+}
+
 export function HomeHero({
   slides,
   initialIndex,
@@ -133,6 +161,25 @@ export function HomeHero({
     }
     if (!animating.current) window.scrollTo(0, 0);
   }, [initialIndex, slides]);
+
+  useLayoutEffect(() => {
+    const rootEl = root.current;
+    if (!rootEl) return;
+    const frame = rootEl.querySelector<HTMLElement>("[data-hero-frame]");
+    if (!frame) return;
+    const fit = () => fitHeroTitle(rootEl);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(frame);
+    let cancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!cancelled) fit();
+    });
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [index, active?.title]);
 
   const go = useCallback(
     (nextIndex: number, direction: 1 | -1) => {
@@ -211,6 +258,8 @@ export function HomeHero({
           indexRef.current = found;
         }
       }
+
+      fitHeroTitle(rootEl);
 
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const cards = gsap.utils.toArray<HTMLElement>("[data-hero-card]", rootEl);
@@ -636,20 +685,21 @@ export function HomeHero({
                       }
                       className="object-cover transition-transform duration-400 ease-out motion-safe:group-hover/card:scale-[1.03] motion-reduce:transition-none"
                     />
+                    <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--bg)_30%,transparent)]" />
                     <div className="absolute inset-0 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--bg)_75%,transparent)_0%,color-mix(in_srgb,var(--bg)_40%,transparent)_50%,color-mix(in_srgb,var(--bg)_12%,transparent)_72%,transparent_88%)]" />
                   </div>
                 ))}
               </div>
               <h2
                 data-hero-title
-                className="absolute inset-x-0 bottom-[10%] z-20 text-balance text-center font-serif text-[clamp(48px,14vw,56px)] leading-[0.9] tracking-[-0.03em] text-ink lowercase [text-shadow:0_0_0.5em_color-mix(in_srgb,var(--bg)_55%,transparent),0_0_0.12em_color-mix(in_srgb,var(--bg)_40%,transparent)] md:inset-x-[-14vw] md:bottom-[-0.25em] md:text-[clamp(56px,15vw,210px)]"
+                className="absolute inset-x-0 bottom-[10%] z-20 text-balance text-center font-serif text-[clamp(48px,14vw,56px)] leading-[0.9] tracking-[-0.03em] text-ink lowercase hyphens-auto [overflow-wrap:anywhere] [text-shadow:0_0_0.5em_color-mix(in_srgb,var(--bg)_55%,transparent),0_0_0.12em_color-mix(in_srgb,var(--bg)_40%,transparent)] md:inset-x-[-14vw] md:bottom-[-0.25em] md:text-[clamp(56px,15vw,210px)]"
               >
                 <span className="sr-only">{active.title}</span>
                 <span aria-hidden="true">
                   {active.title.split(" ").map((word, wordIndex, words) => (
                     <span
                       key={`${active.slug}-${wordIndex}`}
-                      className="inline-block whitespace-nowrap"
+                      className="inline-block max-w-full hyphens-auto [overflow-wrap:anywhere]"
                     >
                       {word.split("").map((char, charIndex) => (
                         <span
