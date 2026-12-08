@@ -29,14 +29,6 @@ export default function WorkPage({ params }: PageProps<"/work/[slug]">) {
       <noscript>
         <style>{"[data-frame]{clip-path:none!important}"}</style>
       </noscript>
-      <div className="px-4 pt-8 md:px-6 md:pt-12">
-        <Link
-          href="/"
-          className={`group self-start text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase ${focusRing}`}
-        >
-          <RollText>← All work</RollText>
-        </Link>
-      </div>
       <Suspense>
         <CaseStudy params={params} />
       </Suspense>
@@ -60,7 +52,18 @@ async function CaseStudy({ params }: { params: PageProps<"/work/[slug]">["params
 
   return (
     <>
-      <h1 className="mt-6 px-4 font-serif text-[44px] leading-[0.92] tracking-[-0.03em] lowercase md:mt-8 md:px-6 md:text-[112px]">
+      <div className="px-4 pt-8 md:px-6 md:pt-12">
+        <Link
+          href={`/?p=${slug}`}
+          className={`group self-start text-[13px] leading-[1.1] tracking-[0.02em] text-muted uppercase ${focusRing}`}
+        >
+          <RollText>← All work</RollText>
+        </Link>
+      </div>
+      <h1
+        data-case-title=""
+        className="mt-6 px-4 font-serif text-[44px] leading-[0.92] tracking-[-0.03em] lowercase md:mt-8 md:px-6 md:text-[112px]"
+      >
         {project.title}
       </h1>
 
@@ -71,6 +74,7 @@ async function CaseStudy({ params }: { params: PageProps<"/work/[slug]">["params
           sizes="100vw"
           priority
           immediate
+          caseCover
           className="aspect-[4/3] w-full md:aspect-auto md:h-[70vh] md:min-h-[320px]"
         />
       </div>

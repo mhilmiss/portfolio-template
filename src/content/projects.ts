@@ -17,6 +17,8 @@ export type Project = {
   services: string[];
   summary: string;
   cover: ProjectImage;
+  /** Optional. Home hero thumbs with this flag show a small NEW label. */
+  isNew?: boolean;
   intro: string;
   chapters: Chapter[];
   images: ProjectImage[];

@@ -11,7 +11,7 @@ const focusRing =
   "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent";
 
 const navLink =
-  `group inline-flex min-h-11 items-center px-2 text-[13px] leading-[1.1] tracking-[0.02em] text-ink uppercase no-underline transition-colors duration-200 hover:text-accent focus-visible:text-accent motion-reduce:transition-none ${focusRing}`;
+  "group inline-flex min-h-11 items-center px-2 text-[13px] leading-[1.1] tracking-[0.02em] text-ink uppercase no-underline transition-colors duration-200 hover:text-accent focus-visible:text-accent motion-reduce:transition-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#cc9933]";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -50,6 +50,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/about"
+            prefetch
             aria-current={aboutCurrent ? "page" : undefined}
             className={navLink}
           >
