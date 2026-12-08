@@ -36,6 +36,15 @@ function tabbable(panel: HTMLElement) {
 
 type Phase = "closed" | "open" | "closing";
 
+function historyHasContact(state: unknown) {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "contact" in state &&
+    (state as { contact?: unknown }).contact === true
+  );
+}
+
 type ContactContextValue = {
   open: () => void;
 };
@@ -49,6 +58,10 @@ let contactReturn: HTMLElement | null = null;
 
 export function ContactProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("closed");
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const historyPushed = useRef(false);
+  const historyClosing = useRef(false);
   const held = phase !== "closed";
 
   useEffect(() => {
@@ -64,17 +77,45 @@ export function ContactProvider({ children }: { children: ReactNode }) {
   }, [held]);
 
   const open = useCallback(() => {
+    if (phaseRef.current !== "closed") return;
     const active = document.activeElement;
     contactReturn =
       active instanceof HTMLElement && active !== document.body
         ? active
         : contactTrigger;
+    if (!historyPushed.current) {
+      window.history.pushState({ contact: true }, "");
+      historyPushed.current = true;
+    }
     setPhase("open");
   }, []);
 
   const requestClose = useCallback(() => {
     setPhase((current) => (current === "open" ? "closing" : current));
   }, []);
+
+  const dismiss = useCallback(() => {
+    if (phaseRef.current !== "open" || historyClosing.current) return;
+    if (historyPushed.current && historyHasContact(window.history.state)) {
+      historyClosing.current = true;
+      window.history.back();
+      return;
+    }
+    requestClose();
+  }, [requestClose]);
+
+  useEffect(() => {
+    const onPop = () => {
+      if (!historyPushed.current) return;
+      // Back landed on our entry (something newer was above it). Leave it.
+      if (historyHasContact(window.history.state)) return;
+      historyPushed.current = false;
+      historyClosing.current = false;
+      requestClose();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [requestClose]);
 
   const restoreFocus = useRef(false);
 
@@ -104,7 +145,7 @@ export function ContactProvider({ children }: { children: ReactNode }) {
         </div>
       ))}
       {held ? (
-        <ContactPanel phase={phase} onRequestClose={requestClose} onClosed={finishClose} />
+        <ContactPanel phase={phase} onRequestClose={dismiss} onClosed={finishClose} />
       ) : null}
     </ContactContext.Provider>
   );
