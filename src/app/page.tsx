@@ -22,6 +22,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="flex flex-1 flex-col">
       <HomeHero
+        key={found >= 0 ? slides[found].slug : "intro"}
         slides={slides}
         initialIndex={found >= 0 ? found : 0}
         playIntro={found < 0}

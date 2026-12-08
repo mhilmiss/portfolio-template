@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playHeroCaseTransition } from "@/lib/hero-case-transition";
 import { gsap, useGSAP } from "@/lib/gsap";
 
@@ -97,6 +97,8 @@ export function HomeHero({
   const [index, setIndex] = useState(initialIndex);
   // First paint keeps the photo and title out. Released before the intro plays.
   const [holdIntro, setHoldIntro] = useState(playIntro);
+  // A direct /?p= load keeps the title hidden until that slide's photo can paint.
+  const [awaitPhoto, setAwaitPhoto] = useState(!playIntro);
   const [announcement, setAnnouncement] = useState("");
   const [bgReady, setBgReady] = useState(false);
   const [flip, setFlip] = useState<Flip | null>(null);
@@ -113,6 +115,24 @@ export function HomeHero({
   } | null>(null);
   const count = slides.length;
   const active = slides[index] ?? slides[0];
+
+  useLayoutEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get("p");
+    if (!slug) return;
+    const found = slides.findIndex((slide) => slide.slug === slug);
+    if (found < 0) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("p");
+      const qs = url.searchParams.toString();
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${qs ? `?${qs}` : ""}${url.hash}`,
+      );
+      return;
+    }
+    if (!animating.current) window.scrollTo(0, 0);
+  }, [initialIndex, slides]);
 
   const go = useCallback(
     (nextIndex: number, direction: 1 | -1) => {
@@ -163,6 +183,35 @@ export function HomeHero({
       const rootEl = root.current;
       if (!rootEl || !active) return;
 
+      // The query is the source of truth. A restored hero can still be on
+      // another slide; PREV / NEXT set animating first, so they are left alone.
+      const liveSlug = new URLSearchParams(window.location.search).get("p");
+      if (liveSlug) {
+        const found = slides.findIndex((slide) => slide.slug === liveSlug);
+        if (found < 0) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete("p");
+          const qs = url.searchParams.toString();
+          window.history.replaceState(
+            window.history.state,
+            "",
+            `${url.pathname}${qs ? `?${qs}` : ""}${url.hash}`,
+          );
+        } else if (!animating.current && found !== index) {
+          previous.current = found;
+          indexRef.current = found;
+          setHoldIntro(false);
+          setAwaitPhoto(true);
+          setFlip(null);
+          setIndex(found);
+          window.scrollTo(0, 0);
+          return;
+        } else if (!animating.current && previous.current !== found) {
+          previous.current = found;
+          indexRef.current = found;
+        }
+      }
+
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const cards = gsap.utils.toArray<HTMLElement>("[data-hero-card]", rootEl);
       const bgs = gsap.utils.toArray<HTMLElement>("[data-hero-bg]", rootEl);
@@ -185,6 +234,32 @@ export function HomeHero({
         animating.current = false;
         previous.current = to;
         setFlip(null);
+      };
+
+      // A skipped intro must not paint the title on empty ink. Hold the letters
+      // until this slide's photo can paint, then show them together.
+      const revealWhenReady = () => {
+        const img = incoming.querySelector("img");
+        let cancelled = false;
+        const show = () => {
+          if (cancelled) return;
+          setAwaitPhoto(false);
+          settle();
+        };
+        if (!img || (img.complete && img.naturalWidth > 0)) {
+          show();
+          return () => {
+            cancelled = true;
+          };
+        }
+        gsap.set(letters, { autoAlpha: 0 });
+        img.addEventListener("load", show);
+        img.addEventListener("error", show);
+        return () => {
+          cancelled = true;
+          img.removeEventListener("load", show);
+          img.removeEventListener("error", show);
+        };
       };
 
       // NEXT: the old top flap folds 0 → -90, then the new bottom flap falls
@@ -249,18 +324,12 @@ export function HomeHero({
       // has from !== to, so PREV / NEXT still animate. The counter does not flip.
       if (urlMatchesSlide && from === to) {
         previous.current = to;
-        settle();
-        return () => {
-          animating.current = false;
-        };
+        return revealWhenReady();
       }
 
       if (reduce) {
         if (from === to) {
-          if (!playIntro) {
-            settle();
-            return;
-          }
+          if (!playIntro) return revealWhenReady();
           if (performance.getEntriesByName("hero-wipe").length === 0) {
             performance.mark("hero-wipe");
           }
@@ -300,10 +369,7 @@ export function HomeHero({
       }
 
       if (from === to) {
-        if (!playIntro) {
-          settle();
-          return;
-        }
+        if (!playIntro) return revealWhenReady();
         animating.current = true;
         gsap.set(cards, { autoAlpha: 0, clipPath: clipOpen });
         gsap.set(incoming, { autoAlpha: 1, clipPath: "inset(0% 100% 0% 0%)" });
@@ -589,13 +655,13 @@ export function HomeHero({
                         <span
                           key={`${active.slug}-${wordIndex}-${charIndex}`}
                           data-hero-letter
-                          className={`inline-block${holdIntro ? " invisible" : ""}`}
+                          className={`inline-block${holdIntro || awaitPhoto ? " invisible" : ""}`}
                         >
                           {char}
                         </span>
                       ))}
                       {wordIndex < words.length - 1 ? (
-                        <span data-hero-letter className={`inline-block${holdIntro ? " invisible" : ""}`}>
+                        <span data-hero-letter className={`inline-block${holdIntro || awaitPhoto ? " invisible" : ""}`}>
                           {"\u00A0"}
                         </span>
                       ) : null}
