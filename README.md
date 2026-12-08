@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Portfolio template
 
-## Getting Started
+A Next.js portfolio template: a home slider of projects, a page for each project, an about page, and a contact panel.
 
-First, run the development server:
+## Quick start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run dev` prints a local address. Open that in a browser. `npm run build` makes the production build.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Make it yours
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| File | What to change |
+| --- | --- |
+| `src/content/site.ts` | Name (`wordmark`), `tagline`, page `title`, and `description`. Contact: WhatsApp (`whatsappNumber`, `whatsappMessage`, and the number in `value`), email, Instagram, and LinkedIn (`value` and `href` on each link). City clock: `panelTimeLabel` and `timeZone`. |
+| `src/content/about.ts` | About copy (`headline`, `paragraphs`), `timeline`, `principles`, `facts`, and the portrait (`portrait.src`, `portrait.alt`). |
+| `src/content/projects.ts` | Each project: `title`, `slug`, photos (`cover`, `images`, with alt text), the text (`summary`, `intro`, `chapters`, `quote`), and an optional `liveUrl`. |
+| `public/images/` | Your photos go here. Point `portrait.src` at the about photo. Project photos can live here too. |
+| `.env.example` | Copy to `.env.local`. On Vercel, leave `NEXT_PUBLIC_SITE_URL` empty. Set it only for a custom domain, including `https://`. |
 
-## Learn More
+Photo sizes already in the project:
 
-To learn more about Next.js, take a look at the following resources:
+- Portrait (`public/images/about-desk.jpg`): 2000×3000. The page crops it to 3:2 on desktop and 4:5 on a phone.
+- Project photos: the demo files are 1200×1200. Case pages ask for 2000×1250. A local photo at 2000×1250 covers the hero (16:10) and the case cover.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Vercel will host it at no charge.
 
-## Deploy on Vercel
+1. Push the project to GitHub.
+2. In Vercel, import that repository and deploy.
+3. Vercel fills in its own address for shared links. Set `NEXT_PUBLIC_SITE_URL` only if you use a custom domain, then redeploy.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Credits
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Instrument Serif and Instrument Sans are under the SIL Open Font License. The license texts are `src/fonts/OFL-InstrumentSerif.txt` and `src/fonts/OFL-InstrumentSans.txt`.
+
+The project photos are from Unsplash. Replace them, and the portrait and home band, with your own photos before the site goes live.

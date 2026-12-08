@@ -53,10 +53,4 @@ export const site = {
       },
     ],
   },
-  band: {
-    src: "/images/sweven-band.webp",
-    alt: "Collage of Sweven live photos and lyrics, a Bandung alternative band",
-    pausedLabel: "Paused",
-    pauseLabel: "Pause image band",
-  },
 } as const;
