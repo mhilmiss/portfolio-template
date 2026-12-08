@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Children,
   createContext,
   useCallback,
   useContext,
@@ -17,13 +18,21 @@ import { gsap, useGSAP } from "@/lib/gsap";
 import { setMarqueesHeld } from "@/lib/marquee-hold";
 
 const panelFocus =
-  "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-on-cream)]";
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A87A1F]";
 
 const panelLabel =
   "text-[13px] leading-[1.1] tracking-[0.02em] text-bg/60 uppercase";
 
 const rowArrow =
   "shrink-0 translate-x-0 text-[var(--accent-on-cream)] opacity-100 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none max-md:translate-x-0 max-md:opacity-100 [@media(hover:hover)]:md:-translate-x-2 [@media(hover:hover)]:md:opacity-0 [@media(hover:hover)]:md:group-hover:translate-x-0 [@media(hover:hover)]:md:group-hover:opacity-100";
+
+function tabbable(panel: HTMLElement) {
+  return [...panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")].filter((el) => {
+    if (el.getClientRects().length === 0) return false;
+    const style = getComputedStyle(el);
+    return style.visibility !== "hidden" && style.display !== "none";
+  });
+}
 
 type Phase = "closed" | "open" | "closing";
 
@@ -67,17 +76,33 @@ export function ContactProvider({ children }: { children: ReactNode }) {
     setPhase((current) => (current === "open" ? "closing" : current));
   }, []);
 
+  const restoreFocus = useRef(false);
+
   const finishClose = useCallback(() => {
+    restoreFocus.current = true;
     setPhase("closed");
-    const target = contactReturn ?? contactTrigger;
-    requestAnimationFrame(() => target?.focus());
   }, []);
+
+  useEffect(() => {
+    if (phase !== "closed" || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    const target = contactReturn ?? contactTrigger;
+    target?.focus();
+  }, [phase]);
+
+  const slots = Children.toArray(children);
 
   return (
     <ContactContext.Provider value={{ open }}>
-      <div inert={held ? true : undefined} className="flex min-h-full flex-1 flex-col">
-        {children}
-      </div>
+      {slots.map((slot, index) => (
+        <div
+          key={index}
+          inert={held ? true : undefined}
+          className={index === slots.length - 1 ? "flex min-h-full flex-1 flex-col" : undefined}
+        >
+          {slot}
+        </div>
+      ))}
       {held ? (
         <ContactPanel phase={phase} onRequestClose={requestClose} onClosed={finishClose} />
       ) : null}
@@ -156,24 +181,33 @@ function ContactPanel({
         return;
       }
       if (event.key !== "Tab") return;
-      const items = [
-        ...panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
-      ];
+      const items = tabbable(panel);
       if (items.length === 0) return;
       const first = items[0];
       const last = items[items.length - 1];
       const active = document.activeElement;
-      if (event.shiftKey && (active === first || !panel.contains(active))) {
+      const inside = active instanceof Node && panel.contains(active);
+      if (event.shiftKey && (active === first || !inside)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && active === last) {
+      } else if (!event.shiftKey && (active === last || !inside)) {
         event.preventDefault();
         first.focus();
       }
     };
 
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (target instanceof Node && panel.contains(target)) return;
+      tabbable(panel)[0]?.focus();
+    };
+
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocusIn);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocusIn);
+    };
   }, [phase, onRequestClose]);
 
   useGSAP(
@@ -324,16 +358,16 @@ function ContactPanel({
         <ul className="mt-10 border-b border-muted/40 md:mt-16">
           {site.contact.links.map((link) => (
             <li key={link.label} data-row className="border-t border-muted/40">
-              <div className="flex flex-col gap-2 py-4 md:grid md:grid-cols-[9rem_minmax(0,1fr)_auto] md:items-center md:gap-6 md:py-5">
+              <div className="flex flex-col gap-2 py-4 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-6 md:py-5">
                 <a
                   href={link.href}
                   {...(link.offSite
                     ? { target: "_blank", rel: "noopener noreferrer" }
                     : {})}
-                  className={`group flex min-w-0 flex-col gap-2 md:contents ${panelFocus}`}
+                  className={`group grid min-w-0 grid-cols-1 gap-2 md:grid-cols-[9rem_minmax(0,1fr)_auto] md:items-center md:gap-6 ${panelFocus}`}
                 >
                   <span className={`${panelLabel} md:self-center`}>{link.label}</span>
-                  <span className="flex min-w-0 items-center gap-3 font-serif text-[32px] leading-[1.1] tracking-[-0.02em] lowercase md:self-center">
+                  <span className="flex min-w-0 items-center gap-3 font-serif text-[32px] leading-[1.1] tracking-[-0.02em] lowercase md:col-span-2 md:self-center">
                     <span className="min-w-0">
                       <span className="block min-w-0 break-words transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-2 group-focus-visible:translate-x-2 motion-reduce:transition-none">
                         {link.value}
@@ -357,9 +391,7 @@ function ContactPanel({
                   >
                     {copied ? site.contact.copied : site.contact.copy}
                   </button>
-                ) : (
-                  <span className="hidden md:block" aria-hidden />
-                )}
+                ) : null}
               </div>
             </li>
           ))}

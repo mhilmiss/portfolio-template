@@ -8,7 +8,7 @@ import { RollText } from "@/components/roll-text";
 import { frameSrc, getNextProject, getProject, projects, type Project } from "@/content/projects";
 
 const focusRing =
-  "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent";
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#cc9933]";
 
 export function generateStaticParams() {
   return projects.map((project) => ({ slug: project.slug }));
